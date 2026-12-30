@@ -69,6 +69,7 @@ th small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
 tbody th{position:sticky;left:0;background:var(--card);text-align:left;min-width:150px;z-index:1}
 tbody th small{font-size:14px}
 td{padding:4px}
+.tabela.justa{width:fit-content;max-width:100%}
 .cel{position:relative;min-width:88px;height:56px;padding:0;border-right:1px solid var(--line)}
 .cel b{display:block;font-size:17px;font-weight:800;line-height:1.15}
 .cel small{display:block;font-size:11.5px;line-height:1.2;white-space:nowrap}
@@ -101,6 +102,36 @@ tfoot .warn{background:#fde4e1}
 .grade button,#fAcessos button{justify-self:start}
 #semEspaco{max-width:520px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:12px}
 #semEspaco form,#fAcessos,#fLogin,#fCadastro{display:grid;gap:14px}
+
+.mes{min-width:0;width:auto}
+.mes th,.mes td{padding:0;border-right:1px solid var(--line)}
+.mes thead th{font-size:13px;padding:5px 0;min-width:28px}
+.mes thead th small{font-size:11px}
+.mes thead button{border:0;min-height:0;padding:0;width:100%;background:none;font-weight:700;line-height:1.2}
+.mes thead button:hover{text-decoration:underline}
+.mes .fds{background:#dfe8ed}
+.mes tbody th,.mes tfoot th{min-width:128px;padding:4px 10px;font-size:14px;position:sticky;left:0;z-index:1}
+.mes tfoot th{font-size:13px;font-weight:600;white-space:nowrap}
+.mes td{height:32px;min-width:28px;font-size:13px;font-weight:700}
+.mes td.n{font-weight:600;padding:0 7px}
+.mes tfoot td{font-size:12px;font-weight:600;padding:0;height:26px}
+.mes tfoot td.warn{background:#fde4e1}
+.passos{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.passos label{display:flex;gap:8px;align-items:center;font-size:15px}
+input[type=checkbox]{width:20px;min-height:0;height:20px;accent-color:var(--marca);margin:0}
+.proposta{border:2px solid var(--marca);border-radius:12px;background:var(--card);padding:14px 16px;margin-bottom:12px}
+.proposta ul{margin:6px 0 12px;padding-left:20px;font-size:15px}
+.prev{min-width:0;max-width:640px}
+.prev td,.prev th{padding:4px 10px}
+.prev input{max-width:110px;text-align:center}
+.prev tr.fds td,.prev tr.fds th{background:#eaf1f4}
+.prev tbody th{min-width:110px;position:static}
+.prev-caixa{max-width:640px}
+#sTurnos{border:0;margin:0;padding:0}
+#sTurnos legend{font-weight:600;font-size:15px;padding:0;margin-bottom:4px}
+#sTurnos div{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#sTurnos label{display:flex;gap:8px;align-items:center;font-weight:400;font-size:14px}
+.ajuda{color:var(--soft);font-size:15px;margin:6px 0 14px;max-width:70ch}
 
 dialog{border:0;border-radius:16px;padding:0;width:min(480px,calc(100% - 24px));background:var(--paper);color:var(--ink)}
 dialog::backdrop{background:#0007}
@@ -168,7 +199,7 @@ body:has(#login:not([hidden])){background:var(--marca)}
     <button id="next" aria-label="Semana seguinte">›</button>
     <button id="hoje">Esta semana</button>
   </div>
-  <nav aria-label="Principal"><a href="#escala">Escala</a><a href="#equipa">Equipa</a><a href="#acessos" id="navAcessos" hidden>Acessos</a></nav>
+  <nav aria-label="Principal"><a href="#escala">Semana</a><a href="#mes">Mês</a><a href="#pedidos" id="navPedidos" hidden>Pedidos</a><a href="#previsao" id="navPrevisao" hidden>Check-in/out</a><a href="#equipa">Equipa</a><a href="#acessos" id="navAcessos" hidden>Acessos</a></nav>
   <button id="sair">Sair</button>
 </div><div class="cores"></div></header>
 
@@ -192,15 +223,49 @@ body:has(#login:not([hidden])){background:var(--marca)}
     <ul class="legenda" id="legenda" aria-label="Legenda"></ul>
   </section>
 
+  <section id="v-mes" hidden>
+    <div class="cabeca"><h2 id="mTitulo"></h2><button id="copiarMes">Copiar mês</button></div>
+    <div id="mAcoes" class="passos" hidden>
+      <button id="gerar" class="principal">Gerar horário do mês</button>
+      <label><input id="manter" type="checkbox" checked>Manter o que marquei à mão</label>
+    </div>
+    <div id="mProposta" aria-live="polite"></div>
+    <div class="tabela justa"><table id="gridMes" class="mes"></table></div>
+    <p class="ajuda" style="margin-top:12px">Clique num dia, no topo da tabela, para abrir essa semana.</p>
+  </section>
+
+  <section id="v-pedidos" hidden>
+    <h2>Pedidos da equipa</h2>
+    <p class="ajuda">Registe aqui as folgas, férias e limitações de cada pessoa. O horário gerado respeita sempre estes pedidos.</p>
+    <form id="fPedido" class="grade">
+      <label>Pessoa<select id="pPessoa" required></select></label>
+      <label>Pedido<select id="pTipo" required></select></label>
+      <label>De<input id="pDe" type="date" required></label>
+      <label>Até<input id="pAte" type="date"></label>
+      <button class="principal" type="submit">Adicionar pedido</button>
+    </form>
+    <div id="listaPedidos" style="margin-top:20px"></div>
+  </section>
+
+  <section id="v-previsao" hidden>
+    <h2 id="prTitulo"></h2>
+    <p class="ajuda">Escreva os check-outs e check-ins previstos. Os dias com mais movimento recebem mais pessoas. Também pode copiar as colunas do Excel e colar na primeira célula.</p>
+    <div class="grade" style="max-width:640px;margin-bottom:16px">
+      <label>Check-outs que uma pessoa atende no turno 1<input id="prCout" type="number" min="1"></label>
+      <label>Check-ins que uma pessoa atende no turno 2<input id="prCin" type="number" min="1"></label>
+    </div>
+    <div class="tabela prev-caixa"><table id="gridPrev" class="prev"></table></div>
+  </section>
+
   <section id="v-equipa" hidden>
     <div class="cabeca"><h2>Equipa</h2><button id="novaPessoa" class="principal">Adicionar pessoa</button></div>
     <div id="lista"></div>
 
     <h2 class="sec">Regras da escala</h2>
     <form id="fRegras" class="grade">
-      <label>Pessoas no turno 1, 07:00–15:30 (por dia)<input id="rM" type="number" min="0" value="2"></label>
-      <label>Pessoas no turno 2, 15:00–23:30 (por dia)<input id="rT" type="number" min="0" value="2"></label>
-      <label>Pessoas no turno 3, 23:15–07:15 (por dia)<input id="rN" type="number" min="0" value="1"></label>
+      <label>Mínimo no turno 1, 07:00–15:30 (por dia)<input id="rM" type="number" min="0" value="2"></label>
+      <label>Mínimo no turno 2, 15:00–23:30 (por dia)<input id="rT" type="number" min="0" value="2"></label>
+      <label>Mínimo no turno 3, 23:15–07:15 (por dia)<input id="rN" type="number" min="0" value="1"></label>
       <label>Descanso mínimo entre turnos (h)<input id="rRest" type="number" min="0" value="11"></label>
       <label>Máximo de dias de trabalho por semana<input id="rDias" type="number" min="0" max="7" value="5"></label>
       <button class="principal" type="submit">Guardar regras</button>
@@ -225,6 +290,7 @@ body:has(#login:not([hidden])){background:var(--marca)}
     <label>Nome<input id="sNome" required autocomplete="off"></label>
     <label>Função<input id="sFuncao" placeholder="Ex.: Rececionista, Chefe de receção" autocomplete="off"></label>
     <label>Máximo de horas por semana<input id="sHoras" type="number" min="0" value="40"></label>
+    <fieldset id="sTurnos"><legend>Turnos que pode receber no horário automático</legend><div></div></fieldset>
     <div class="acoes2">
       <button id="apagar" type="button" hidden>Remover pessoa</button>
       <button id="cancelar" type="button">Cancelar</button>
@@ -237,7 +303,8 @@ body:has(#login:not([hidden])){background:var(--marca)}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,collection,setDoc,deleteDoc,onSnapshot,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,collection,setDoc,deleteDoc,onSnapshot,query,where,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {gerarMes} from "./gerador.js";
 
 /* ===== CONFIGURAÇÃO DO FIREBASE (ver LEIA-ME.md) ===== */
 const firebaseConfig={
@@ -284,11 +351,15 @@ const opcoes=atual=>{
   return `<option value="">— (vazio)</option><optgroup label="Turnos">${o(TURNOS)}</optgroup><optgroup label="Folgas e ausências">${o(AUSENCIAS)}</optgroup>`;
 };
 const duracao=m=>Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
-const DEF={M:2,T:2,N:1,rest:11,dias:5};
+const DEF={M:2,T:2,N:1,rest:11,dias:5,cout:30,cin:30};
+const TURNOS_BASE=['1','2','3'];
 
 let auth=null, fs=null, user=null, criando=false;
 let espacos={}, espacoId=null, ligado=null, pendente=null, dono=false, canEdit=false;
-let staff=[], rules={...DEF}, week={}, weekReady=false, monday=mondayOf(new Date());
+let staff=[], rules={...DEF}, pedidos=[], previsoes={}, week={}, weekAuto={}, weekReady=false, monday=mondayOf(new Date());
+let vistaAtual='escala', semMes={}, proposta=null, semente=1;
+const hojeD=new Date();
+let mes=new Date(hojeD.getFullYear(),hojeD.getMonth()+(hojeD.getDate()>=25?1:0),1); // no fim do mês abre já o seguinte
 const unsubs={};
 
 const $=id=>document.getElementById(id);
@@ -398,6 +469,7 @@ function iniciarEspacos(){
   const juntar=()=>{
     espacos={};
     Object.values(partes).forEach(o=>Object.assign(espacos,o));
+    if(!Object.keys(espacos).length&&Object.keys(partes).length<3)return; // ainda faltam respostas
     escolherEspaco();
   };
   [
@@ -427,9 +499,9 @@ function escolherEspaco(){
 $('espaco').addEventListener('change',()=>{espacoId=$('espaco').value;ligarEspaco(espacoId);});
 
 function ligarEspaco(id){
-  ['esp_staff','esp_regras','esp_semana'].forEach(parar);
+  ['esp_staff','esp_regras','esp_semana','esp_pedidos','esp_previsoes'].forEach(parar);pararMes();
   ligado=id;espacoId=id;
-  staff=[];week={};weekReady=false;rules={...DEF};
+  staff=[];pedidos=[];previsoes={};week={};weekReady=false;rules={...DEF};
   if(!id||!espacos[id]){atualizarPermissoes();return;}
   const base='espacos/'+id;
   unsubs.esp_staff=onSnapshot(colRef(base+'/staff'),s=>{
@@ -441,6 +513,8 @@ function ligarEspaco(id){
     rules=s.exists()?{...DEF,...s.data()}:{...DEF};
     preencherRegras();render();
   });
+  unsubs.esp_pedidos=onSnapshot(colRef(base+'/pedidos'),s=>{pedidos=s.docs.map(d=>({...d.data(),id:d.id}));render();});
+  unsubs.esp_previsoes=onSnapshot(colRef(base+'/previsoes'),s=>{previsoes=Object.fromEntries(s.docs.map(d=>[d.id,d.data().dias||{}]));render();});
   ligarSemana();
   atualizarPermissoes();
 }
@@ -461,17 +535,24 @@ function atualizarPermissoes(){
     if(document.activeElement!==$('aEditores'))$('aEditores').value=(e.editores||[]).join(', ');
     if(document.activeElement!==$('aLeitores'))$('aLeitores').value=(e.leitores||[]).join(', ');
   }
-  if(location.hash==='#acessos'&&!dono)location.hash='#escala';
+  $('navPedidos').hidden=$('navPrevisao').hidden=!canEdit;
+  if((location.hash==='#acessos'&&!dono)||(['#pedidos','#previsao'].includes(location.hash)&&!canEdit))location.hash='#escala';
   vista();
   render();
 }
 
+const VISTAS=['escala','mes','pedidos','previsao','equipa','acessos'];
+const porMes=()=>vistaAtual==='mes'||vistaAtual==='previsao';
 function vista(){
-  const v=['escala','equipa','acessos'].includes(location.hash.slice(1))?location.hash.slice(1):'escala';
-  $('v-escala').hidden=v!=='escala';
-  $('v-equipa').hidden=v!=='equipa';
-  $('v-acessos').hidden=v!=='acessos';
+  const h=location.hash.slice(1),v=VISTAS.includes(h)?h:'escala';
+  vistaAtual=v;
+  for(const x of VISTAS)$('v-'+x).hidden=x!==v;
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
+  document.querySelector('.semana').hidden=!(v==='escala'||porMes());
+  $('hoje').textContent=porMes()?'Este mês':'Esta semana';
+  $('prev').setAttribute('aria-label',porMes()?'Mês anterior':'Semana anterior');
+  $('next').setAttribute('aria-label',porMes()?'Mês seguinte':'Semana seguinte');
+  if(v==='mes')ligarMes();else pararMes();
 }
 addEventListener('hashchange',()=>{atualizarPermissoes();});
 
@@ -507,25 +588,25 @@ $('fAcessos').addEventListener('submit',async e=>{
 /* ===== semana ===== */
 function ligarSemana(){
   parar('esp_semana');
-  week={};weekReady=false;render();
+  week={};weekAuto={};weekReady=false;render();
   if(!espacoId)return;
   const key=keyOf(monday),id=espacoId;
   unsubs.esp_semana=onSnapshot(docRef('espacos/'+id+'/semanas/'+key),s=>{
     if(key!==keyOf(monday)||id!==espacoId)return;
-    week=s.exists()?lerSemana(s.data()):{};
+    week=s.exists()?lerSemana(s.data()):{};weekAuto=(s.exists()&&s.data().auto)||{};
     weekReady=!s.metadata.fromCache;
     render();
   });
 }
 function mudarSemana(n){monday=addDays(monday,7*n);ligarSemana();}
-$('prev').onclick=()=>mudarSemana(-1);
-$('next').onclick=()=>mudarSemana(1);
-$('hoje').onclick=()=>{monday=mondayOf(new Date());ligarSemana();};
+$('prev').onclick=()=>porMes()?mudarMes(-1):mudarSemana(-1);
+$('next').onclick=()=>porMes()?mudarMes(1):mudarSemana(1);
+$('hoje').onclick=()=>{const d=new Date();if(porMes()){mes=new Date(d.getFullYear(),d.getMonth(),1);mudarMes(0);}else{monday=mondayOf(d);ligarSemana();}};
 
 async function guardarSemana(){
   if(!canEdit)return;
   if(!weekReady)return aviso('Ainda sem ligação: a alteração não foi guardada.');
-  try{await setDoc(docRef('espacos/'+espacoId+'/semanas/'+keyOf(monday)),{v:2,assign:week});}
+  try{await setDoc(docRef('espacos/'+espacoId+'/semanas/'+keyOf(monday)),{v:2,assign:week,auto:weekAuto});}
   catch(e){aviso('Não foi possível guardar. Verifique se pode editar este espaço.');}
 }
 
@@ -535,6 +616,7 @@ $('grid').addEventListener('change',e=>{
   const r=(week[id]||[]).slice();while(r.length<7)r.push('');
   r[i]=s.value;
   week={...week,[id]:r};
+  if(weekAuto[id]){const a=weekAuto[id].slice();a[i]=0;weekAuto={...weekAuto,[id]:a};}
   render();
   guardarSemana();
 });
@@ -542,8 +624,8 @@ $('grid').addEventListener('change',e=>{
 /* ===== escala: cálculos e tabela ===== */
 function alertas(){
   const out=[];
-  for(const i of IDX)for(const [c,k] of COBERTURA){
-    const falta=Number(rules[k])-cobertura(i,c);
+  for(const i of IDX)for(const [c] of COBERTURA){
+    const falta=precisa(keyOf(addDays(monday,i)))[c]-cobertura(i,c);
     if(falta>0)out.push(`${DAYS_FULL[i]}: falta${falta>1?'m':''} ${falta} no turno ${c}`);
   }
   for(const p of staff){
@@ -552,6 +634,10 @@ function alertas(){
     const d=diasDe(p.id);
     if(d>Number(rules.dias))out.push(`${p.nome}: ${d} dias de trabalho (máximo ${rules.dias})`);
     const r=week[p.id]||[];
+    for(const i of IDX){
+      const q=pedidoDoDia(p,keyOf(addDays(monday,i)));
+      if(SHIFT[r[i]]&&(q.fixo||(q.so&&!q.so.includes(r[i]))))out.push(`${p.nome}: o turno ${r[i]} de ${DAYS[i]} vai contra um pedido`);
+    }
     for(let i=0;i<6;i++){
       const a=SHIFT[r[i]],b=SHIFT[r[i+1]];
       if(a&&b){
@@ -565,7 +651,7 @@ function alertas(){
 
 function renderSemana(){
   const sun=addDays(monday,6);
-  $('wname').textContent=`${fmt(monday)} – ${fmt(sun,{day:'numeric',month:'short',year:'numeric'})}`;
+  if(!porMes())$('wname').textContent=`${fmt(monday)} – ${fmt(sun,{day:'numeric',month:'short',year:'numeric'})}`;
   if(!espacoId){$('alertas').innerHTML='';$('grid').hidden=true;$('vazio').hidden=true;return;}
   $('vazio').hidden=staff.length>0;
   $('grid').hidden=staff.length===0;
@@ -585,23 +671,24 @@ function renderSemana(){
     }).join('');
     return `<tr><th scope="row">${esc(p.nome)}<small>${esc(p.funcao||'')}</small></th>${cells}<td class="horas${h>max?' warn':''}">${h} h<small>máx. ${max} h</small></td></tr>`;
   }).join('');
-  const foot=`<tfoot><tr><th scope="row">Cobertura</th>${IDX.map(i=>`<td>${COBERTURA.map(([c,k])=>{const need=Number(rules[k])||0,have=cobertura(i,c);return `<span class="${have<need?'warn':'ok'}"><b>${c}:</b> ${have}/${need}</span>`;}).join('')}</td>`).join('')}<td></td></tr></tfoot>`;
+  const foot=`<tfoot><tr><th scope="row">Cobertura</th>${IDX.map(i=>`<td>${COBERTURA.map(([c])=>{const need=precisa(keyOf(addDays(monday,i)))[c],have=cobertura(i,c);return `<span class="${have<need?'warn':'ok'}"><b>${c}:</b> ${have}/${need}</span>`;}).join('')}</td>`).join('')}<td></td></tr></tfoot>`;
   $('grid').innerHTML=head+`<tbody>${body}</tbody>`+foot;
 }
 
 function renderEquipa(){
   $('lista').innerHTML = staff.length
-    ? staff.map(p=>`<button class="row" data-edit="${esc(p.id)}"><span class="grow"><span class="t">${esc(p.nome)}</span><small>${esc(p.funcao||'Sem função')}</small></span><span class="m">${Number(p.horas)||40} h por semana</span></button>`).join('')
+    ? staff.map(p=>`<button class="row" data-edit="${esc(p.id)}"><span class="grow"><span class="t">${esc(p.nome)}</span><small>${esc(p.funcao||'Sem função')} · ${turnosDe(p).length?'turnos '+turnosDe(p).join(', '):'fora do horário automático'}</small></span><span class="m">${Number(p.horas)||40} h por semana</span></button>`).join('')
     : '<p class="vazio">Ainda não há pessoas neste espaço.</p>';
 }
 
 $('legenda').innerHTML=[...TURNOS,...AUSENCIAS].map(([c])=>`<li><b style="${estilo(c)}">${c}</b>${INFO[c].nome}</li>`).join('');
 
-function render(){renderSemana();renderEquipa();}
+function render(){renderSemana();renderEquipa();if(vistaAtual==='mes')renderMes();if(vistaAtual==='pedidos')renderPedidos();if(vistaAtual==='previsao')renderPrevisao();}
 
 function preencherRegras(){
   $('rM').value=rules.M;$('rT').value=rules.T;$('rN').value=rules.N;
   $('rRest').value=rules.rest;$('rDias').value=rules.dias;
+  $('prCout').value=rules.cout;$('prCin').value=rules.cin;
 }
 
 function tabelaTexto(){
@@ -624,6 +711,8 @@ function abrirPessoa(p){
   $('sNome').value=p?p.nome:'';
   $('sFuncao').value=p?(p.funcao||''):'';
   $('sHoras').value=p?(Number(p.horas)||40):40;
+  const pode=p?turnosDe(p):TURNOS_BASE;
+  document.querySelectorAll('#sTurnos input').forEach(x=>x.checked=pode.includes(x.value));
   $('dlgTitulo').textContent=p?'Editar pessoa':'Nova pessoa';
   $('apagar').hidden=!p;apagarOk=false;$('apagar').textContent='Remover pessoa';
   $('dlg').showModal();$('sNome').focus();
@@ -640,7 +729,8 @@ $('fPessoa').addEventListener('submit',async e=>{
   if(!canEdit)return;
   const nome=$('sNome').value.trim();if(!nome)return;
   const id=$('fPessoa').dataset.id||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
-  const dados={id,nome,funcao:$('sFuncao').value.trim(),horas:Number($('sHoras').value)||40};
+  const dados={id,nome,funcao:$('sFuncao').value.trim(),horas:Number($('sHoras').value)||40,
+    turnos:[...document.querySelectorAll('#sTurnos input:checked')].map(x=>x.value)};
   try{await setDoc(docRef('espacos/'+espacoId+'/staff/'+id),dados);$('dlg').close();}
   catch(err){aviso('Não foi possível guardar. Verifique se pode editar este espaço.');}
 });
@@ -657,8 +747,259 @@ $('fRegras').addEventListener('submit',async e=>{
   e.preventDefault();
   if(!canEdit)return;
   const r={M:+$('rM').value||0,T:+$('rT').value||0,N:+$('rN').value||0,rest:+$('rRest').value||0,dias:+$('rDias').value||0};
-  try{await setDoc(docRef('espacos/'+espacoId+'/config/regras'),r);aviso('Regras guardadas.');}
+  try{await setDoc(docRef('espacos/'+espacoId+'/config/regras'),r,{merge:true});aviso('Regras guardadas.');}
   catch(err){aviso('Não foi possível guardar as regras.');}
+});
+
+$('sTurnos').querySelector('div').innerHTML=TURNOS.map(([c])=>`<label><input type="checkbox" value="${c}">${c} (${INFO[c].curto})</label>`).join('');
+
+/* ===== necessidades: movimento e pedidos ===== */
+const turnosDe=p=>p.turnos||TURNOS_BASE;
+const dataDe=k=>{const [a,m,d]=k.split('-').map(Number);return new Date(a,m-1,d);};
+const previsto=k=>(previsoes[k.slice(0,7)]||{})[Number(k.slice(8))]||{};
+function precisa(k){
+  const x=previsto(k);
+  return {
+    '1':Math.max(Number(rules.M)||0,Math.ceil((x.out||0)/(Number(rules.cout)||30))),
+    '2':Math.max(Number(rules.T)||0,Math.ceil((x.in||0)/(Number(rules.cin)||30))),
+    '3':Number(rules.N)||0
+  };
+}
+/* tipo: um código de ausência, "so:X" (só o turno X) ou "nao:X" (nunca o turno X) */
+function pedidoDoDia(p,k){
+  let fixo=null,so=null;
+  for(const q of pedidos){
+    if(q.pessoa!==p.id||k<q.de||k>q.ate)continue;
+    const [t,x]=q.tipo.split(':');
+    if(!x)fixo=t;
+    else if(t==='so')so=(so||[x]).filter(c=>c===x);
+    else so=(so||turnosDe(p)).filter(c=>c!==x);
+  }
+  return {fixo,so};
+}
+const nomePedido=t=>{
+  const [a,x]=t.split(':');
+  return !x?`${INFO[a]?.nome||a} (${a})`:a==='so'?`Só pode fazer o turno ${x}`:`Não pode fazer o turno ${x}`;
+};
+$('pTipo').innerHTML='<optgroup label="Não trabalha">'
+  +['F','FE','FD','R','BX','LC','FJ'].map(c=>`<option value="${c}">${INFO[c].nome}</option>`).join('')+'</optgroup>'
+  +[['nao','Não pode fazer o turno'],['so','Só pode fazer o turno']].map(([t,n])=>`<optgroup label="${n}">${TURNOS.map(([c])=>`<option value="${t}:${c}">${n} ${c} (${INFO[c].curto})</option>`).join('')}</optgroup>`).join('');
+
+function renderPedidos(){
+  const sel=$('pPessoa'),v=sel.value;
+  sel.innerHTML=staff.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('');
+  if(staff.some(p=>p.id===v))sel.value=v;
+  const hoje=keyOf(new Date()),nome=Object.fromEntries(staff.map(p=>[p.id,p.nome]));
+  const linha=q=>`<div class="row"><span class="grow"><span class="t">${esc(nome[q.pessoa])}</span><small>${esc(nomePedido(q.tipo))}</small></span><span class="m">${fmt(dataDe(q.de))}${q.ate!==q.de?' – '+fmt(dataDe(q.ate)):''}</span><button data-tirar="${esc(q.id)}">Remover</button></div>`;
+  const l=pedidos.filter(q=>nome[q.pessoa]).sort((a,b)=>a.de.localeCompare(b.de));
+  const novos=l.filter(q=>q.ate>=hoje),velhos=l.filter(q=>q.ate<hoje);
+  $('listaPedidos').innerHTML=(novos.map(linha).join('')||'<p class="vazio">Ainda não há pedidos registados.</p>')
+    +(velhos.length?`<details><summary>Pedidos antigos (${velhos.length})</summary>${velhos.map(linha).join('')}</details>`:'');
+}
+$('fPedido').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!canEdit||!$('pPessoa').value)return;
+  const de=$('pDe').value,ate=$('pAte').value||de;
+  if(ate<de)return aviso('A data final é anterior à data inicial.');
+  try{
+    await setDoc(doc(colRef('espacos/'+espacoId+'/pedidos')),{pessoa:$('pPessoa').value,tipo:$('pTipo').value,de,ate});
+    $('pDe').value=$('pAte').value='';
+    aviso('Pedido guardado.');
+  }catch(err){aviso('Não foi possível guardar o pedido.');}
+});
+$('listaPedidos').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-tirar]');if(!b||!canEdit)return;
+  if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Clique de novo';return;}
+  try{await deleteDoc(docRef('espacos/'+espacoId+'/pedidos/'+b.dataset.tirar));}
+  catch(err){aviso('Não foi possível remover o pedido.');}
+});
+
+/* ===== mês ===== */
+const chaveMes=()=>keyOf(mes).slice(0,7);
+const nomeMes=()=>mes.toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
+const diasMes=()=>{const n=new Date(mes.getFullYear(),mes.getMonth()+1,0).getDate();return Array.from({length:n},(_,i)=>keyOf(addDays(mes,i)));};
+const eFds=k=>[0,6].includes(dataDe(k).getDay());
+const iSem=k=>(dataDe(k).getDay()+6)%7;
+const segDe=k=>keyOf(mondayOf(dataDe(k)));
+const guardado=(id,k)=>((semMes[segDe(k)]||{}).assign?.[id]||[])[iSem(k)]||'';
+
+function mudarMes(n){
+  mes=new Date(mes.getFullYear(),mes.getMonth()+n,1);proposta=null;
+  pararMes();if(vistaAtual==='mes')ligarMes();
+  render();
+}
+function pararMes(){Object.keys(unsubs).filter(k=>k.startsWith('mes_')).forEach(parar);semMes={};proposta=null;}
+function ligarMes(){ // o mês e uma semana de margem de cada lado, para o descanso bater certo na passagem
+  if(!espacoId||Object.keys(unsubs).some(k=>k.startsWith('mes_')))return;
+  const d=diasMes(),fim=addDays(mondayOf(dataDe(d.at(-1))),7);
+  for(let w=addDays(mondayOf(mes),-7);w<=fim;w=addDays(w,7)){
+    const k=keyOf(w);
+    unsubs['mes_'+k]=onSnapshot(docRef('espacos/'+espacoId+'/semanas/'+k),s=>{
+      semMes[k]={assign:s.exists()?lerSemana(s.data()):{},auto:(s.exists()&&s.data().auto)||{},pronto:!s.metadata.fromCache};
+      if(vistaAtual==='mes')renderMes();
+    });
+  }
+}
+const mesPronto=()=>{const n=Object.keys(unsubs).filter(k=>k.startsWith('mes_')).length;const v=Object.values(semMes);return n>0&&v.length===n&&v.every(x=>x.pronto);};
+const celula=(id,k)=>proposta?.celulas[id]?.[k]??guardado(id,k);
+
+function renderMes(){
+  const d=diasMes(),hoje=keyOf(new Date());
+  $('wname').textContent=nomeMes();
+  $('mTitulo').textContent='Horário de '+nomeMes();
+  $('mAcoes').hidden=!canEdit||!staff.length||!!proposta;
+  $('gerar').disabled=d.at(-1)<hoje||!mesPronto();
+  $('copiarMes').hidden=!staff.length;
+  $('gridMes').hidden=!staff.length;
+  $('mProposta').innerHTML=!staff.length?'<p class="vazio">Adicione primeiro as pessoas na aba Equipa.</p>':proposta?resumo():'';
+  if(!staff.length)return;
+  const cls=k=>eFds(k)?' class="fds"':'';
+  const head=`<thead><tr><th scope="col">Pessoa</th>${d.map(k=>`<th scope="col"${cls(k)}><button data-dia="${k}" title="Abrir a semana">${Number(k.slice(8))}<small>${DAYS[iSem(k)].slice(0,3)}</small></button></th>`).join('')}<th scope="col">Dias</th><th scope="col">Noites</th><th scope="col">FDS</th></tr></thead>`;
+  const body=staff.map(p=>{
+    const l=d.map(k=>celula(p.id,k));
+    return `<tr><th scope="row">${esc(p.nome)}</th>${l.map(c=>`<td style="${estilo(c)}" title="${INFO[c]?c+' · '+INFO[c].nome:''}">${c}</td>`).join('')}<td class="n">${l.filter(c=>SHIFT[c]).length}</td><td class="n">${l.filter(c=>c==='3').length}</td><td class="n">${l.filter((c,i)=>SHIFT[c]&&eFds(d[i])).length}</td></tr>`;
+  }).join('');
+  const cob=COBERTURA.map(([c])=>`<tr><th scope="row">Turno ${c}</th>${d.map(k=>{const q=precisa(k)[c],n=staff.filter(p=>celula(p.id,k)===c).length;return `<td class="${n<q?'warn':'ok'}" title="${n} de ${q}">${n}/${q}</td>`;}).join('')}<td colspan="3"></td></tr>`).join('');
+  const mov=canEdit&&d.some(k=>previsto(k).in||previsto(k).out)?[['out','Check-outs'],['in','Check-ins']].map(([x,n])=>`<tr><th scope="row">${n}</th>${d.map(k=>`<td>${previsto(k)[x]??''}</td>`).join('')}<td colspan="3"></td></tr>`).join(''):'';
+  $('gridMes').innerHTML=head+`<tbody>${body}</tbody><tfoot>${cob}${mov}</tfoot>`;
+}
+
+function resumo(){
+  const nome=Object.fromEntries(staff.map(p=>[p.id,p.nome])),itens=[];
+  const porDia={};
+  for(const f of proposta.faltas)(porDia[f.dia]=porDia[f.dia]||[]).push(`${f.faltam} no turno ${f.turno}`);
+  const dias=Object.entries(porDia);
+  dias.slice(0,8).forEach(([k,l])=>itens.push(`${DAYS_FULL[iSem(k)]}, dia ${Number(k.slice(8))}: falta gente (${l.join(', ')})`));
+  if(dias.length>8)itens.push(`e mais ${dias.length-8} dias com falta de gente (a vermelho na tabela)`);
+  for(const a of proposta.abaixo)itens.push(`${nome[a.pessoa]}: fica ${a.dias} ${a.dias===1?'dia':'dias'} abaixo do contrato`);
+  return `<div class="proposta"><strong>${dias.length?'Proposta com falhas: não há pessoas suficientes em alguns dias.':'Proposta pronta: todos os turnos estão cobertos.'}</strong> Ainda não foi guardada.
+    ${itens.length?`<ul>${itens.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    <div class="passos" style="margin:10px 0 0"><button class="principal" data-ac="guardar">Guardar este horário</button><button data-ac="outra">Gerar outra opção</button><button data-ac="deitar">Descartar</button></div></div>`;
+}
+
+async function gerar(){
+  if(!canEdit||!mesPronto())return;
+  const b=$('gerar');b.disabled=true;b.textContent='A gerar…';
+  $('mProposta').querySelectorAll('button').forEach(x=>x.disabled=true);
+  await new Promise(ok=>setTimeout(ok,60));
+  try{
+    const manter=$('manter').checked,hoje=keyOf(new Date()),noMes=new Set(diasMes().filter(k=>k>=hoje));
+    const chaves=Object.keys(semMes).sort().flatMap(w=>IDX.map(i=>keyOf(addDays(dataDe(w),i))));
+    const dias=chaves.map((k,i)=>({noMes:noMes.has(k),semana:Math.floor(i/7),fds:eFds(k),precisa:precisa(k)}));
+    const gente=staff.filter(p=>turnosDe(p).length);
+    const pessoas=staff.map(p=>{
+      const auto=gente.includes(p),fixo=[],so=[];
+      for(const k of chaves){
+        const c=guardado(p.id,k),q=pedidoDoDia(p,k);
+        const feitoAuto=(semMes[segDe(k)].auto[p.id]||[])[iSem(k)];
+        let f=null;
+        if(!noMes.has(k))f=c;
+        else if(c&&((manter&&!feitoAuto)||!auto))f=c;
+        else if(q.fixo)f=q.fixo;
+        else if(!auto)f='F';
+        fixo.push(f);so.push(q.so);
+      }
+      return {id:p.id,quota:Math.min(Number(rules.dias)||5,Math.floor((Number(p.horas)||40)/HORAS_TURNO)),pode:turnosDe(p),fixo,so};
+    });
+    const res=gerarMes({dias,pessoas,turnos:SHIFT,descanso:Number(rules.rest)*60,semente:semente++});
+    const celulas={};
+    pessoas.forEach((p,a)=>{
+      if(!gente.some(x=>x.id===p.id)&&!pedidos.some(q=>q.pessoa===p.id))return;
+      const m=celulas[p.id]={};
+      chaves.forEach((k,i)=>{
+        if(!noMes.has(k))return;
+        const manual=p.fixo[i]!==null&&p.fixo[i]===guardado(p.id,k)&&!(semMes[segDe(k)].auto[p.id]||[])[iSem(k)];
+        if(manual)return; // fica como está
+        if(!gente.some(x=>x.id===p.id)&&!pedidoDoDia(staff[a],k).fixo)return;
+        m[k]=res.grelha[a][i];
+      });
+    });
+    proposta={celulas,faltas:res.faltas.map(f=>({...f,dia:chaves[f.dia]})),abaixo:res.abaixo.filter(x=>gente.some(y=>y.id===x.pessoa))};
+  }catch(err){console.error(err);aviso('Não foi possível gerar o horário.');}
+  b.textContent='Gerar horário do mês';
+  renderMes();
+}
+
+async function guardarMes(){
+  if(!canEdit||!proposta)return;
+  const semanas={};
+  for(const [id,m] of Object.entries(proposta.celulas))for(const [k,c] of Object.entries(m)){
+    const w=segDe(k),i=iSem(k),b=semMes[w];
+    const x=semanas[w]=semanas[w]||{assign:{...b.assign},auto:{...b.auto},vistos:{}};
+    if(!x.vistos[id]){
+      x.vistos[id]=1;
+      x.assign[id]=IDX.map(n=>(b.assign[id]||[])[n]||'');
+      x.auto[id]=IDX.map(n=>(b.auto[id]||[])[n]||0);
+    }
+    x.assign[id][i]=c;x.auto[id][i]=1;
+  }
+  const lote=writeBatch(fs);
+  for(const [w,x] of Object.entries(semanas))lote.set(docRef('espacos/'+espacoId+'/semanas/'+w),{v:2,assign:x.assign,auto:x.auto});
+  try{await lote.commit();proposta=null;aviso('Horário de '+nomeMes()+' guardado.');}
+  catch(err){aviso('Não foi possível guardar o horário.');}
+  renderMes();
+}
+$('gerar').onclick=gerar;
+$('mProposta').addEventListener('click',e=>{
+  const a=e.target.dataset?.ac;
+  if(a==='guardar')guardarMes();
+  if(a==='outra')gerar();
+  if(a==='deitar'){proposta=null;renderMes();}
+});
+$('gridMes').addEventListener('click',e=>{
+  const b=e.target.closest('[data-dia]');if(!b)return;
+  if(proposta)return aviso('Guarde ou descarte primeiro a proposta.');
+  monday=mondayOf(dataDe(b.dataset.dia));location.hash='#escala';ligarSemana();
+});
+$('copiarMes').onclick=async()=>{
+  const d=diasMes();
+  const t=[['Pessoa',...d.map(k=>Number(k.slice(8)))],...staff.map(p=>[p.nome,...d.map(k=>celula(p.id,k))])].map(l=>l.join('\t')).join('\n');
+  try{await navigator.clipboard.writeText(t);aviso('Mês copiado. Cole no Excel ou no Google Sheets.');}
+  catch(e){aviso('Não foi possível copiar neste navegador.');}
+};
+
+/* ===== check-in e check-out ===== */
+let prevDe='';
+function renderPrevisao(){
+  $('wname').textContent=nomeMes();
+  $('prTitulo').textContent='Check-in e check-out de '+nomeMes();
+  const d=diasMes(),id=espacoId+chaveMes();
+  if(prevDe!==id){ // só redesenha ao mudar de mês, para não perder o que está a ser escrito
+    prevDe=id;
+    $('gridPrev').innerHTML=`<thead><tr><th scope="col">Dia</th><th scope="col">Check-outs</th><th scope="col">Check-ins</th><th scope="col">Pessoas (turno 1 / 2)</th></tr></thead><tbody>${d.map((k,i)=>`<tr${eFds(k)?' class="fds"':''}><th scope="row">${Number(k.slice(8))} <small style="display:inline">${DAYS[iSem(k)]}</small></th>${['out','in'].map(x=>`<td><input type="number" min="0" inputmode="numeric" data-c="${x}" data-n="${i+1}" aria-label="${x==='out'?'Check-outs':'Check-ins'} do dia ${i+1}"></td>`).join('')}<td data-q="${k}"></td></tr>`).join('')}</tbody>`;
+  }
+  $('gridPrev').querySelectorAll('input').forEach(x=>{
+    if(x!==document.activeElement)x.value=(previsoes[chaveMes()]||{})[x.dataset.n]?.[x.dataset.c]??'';
+  });
+  $('gridPrev').querySelectorAll('[data-q]').forEach(x=>{const q=precisa(x.dataset.q);x.textContent=q['1']+' / '+q['2'];});
+}
+async function guardarPrevisao(){
+  const dias={};
+  $('gridPrev').querySelectorAll('input').forEach(x=>{
+    if(x.value!=='')(dias[x.dataset.n]=dias[x.dataset.n]||{})[x.dataset.c]=Math.max(0,Math.round(Number(x.value)||0));
+  });
+  previsoes={...previsoes,[chaveMes()]:dias};renderPrevisao();
+  try{await setDoc(docRef('espacos/'+espacoId+'/previsoes/'+chaveMes()),{dias});}
+  catch(err){aviso('Não foi possível guardar os números.');}
+}
+$('gridPrev').addEventListener('change',()=>{if(canEdit)guardarPrevisao();});
+$('gridPrev').addEventListener('paste',e=>{
+  const x=e.target;if(x.tagName!=='INPUT')return;
+  const t=e.clipboardData.getData('text').replace(/\r/g,'').replace(/\n+$/,'');
+  if(!/[\n\t]/.test(t))return;
+  e.preventDefault();
+  t.split('\n').forEach((l,i)=>l.split('\t').forEach((v,j)=>{
+    const c=['out','in'][(x.dataset.c==='in'?1:0)+j];
+    const alvo=c&&$('gridPrev').querySelector(`[data-c="${c}"][data-n="${Number(x.dataset.n)+i}"]`);
+    if(alvo&&/^\s*\d*\s*$/.test(v))alvo.value=v.trim();
+  }));
+  guardarPrevisao();
+});
+for(const [el,k] of [['prCout','cout'],['prCin','cin']])$(el).addEventListener('change',async()=>{
+  const v=Math.max(1,Number($(el).value)||30);
+  if(!canEdit)return;
+  try{await setDoc(docRef('espacos/'+espacoId+'/config/regras'),{[k]:v},{merge:true});}
+  catch(err){aviso('Não foi possível guardar.');}
 });
 
 if(!iniciarFirebase()){$('login').hidden=false;}
