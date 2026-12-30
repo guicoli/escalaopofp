@@ -273,9 +273,13 @@ body:has(#login:not([hidden])){background:var(--marca)}
     <form id="fRegras" class="grade">
       <label>Mínimo no turno 1, 07:00–15:30 (por dia)<input id="rM" type="number" min="0" value="2"></label>
       <label>Mínimo no turno 2, 15:00–23:30 (por dia)<input id="rT" type="number" min="0" value="2"></label>
-      <label>Mínimo no turno 3, 23:15–07:15 (por dia)<input id="rN" type="number" min="0" value="1"></label>
+      <label>Pessoas no turno 3, 23:15–07:15 (por noite)<input id="rN" type="number" min="0" value="1"></label>
       <label>Descanso mínimo entre turnos (h)<input id="rRest" type="number" min="0" value="11"></label>
       <label>Máximo de dias de trabalho por semana<input id="rDias" type="number" min="0" max="7" value="5"></label>
+      <label>Turno 3: 1.ª escolha<select id="rNoite0"></select></label>
+      <label>Turno 3: 2.ª escolha<select id="rNoite1"></select></label>
+      <label>Turno 3: 3.ª escolha<select id="rNoite2"></select></label>
+      <p class="ajuda" style="grid-column:1/-1;margin:0">No horário automático, o turno 3 é feito pela 1.ª escolha. Se estiver de folga ou ausente, passa à 2.ª e depois à 3.ª. Para pôr outra pessoa numa noite, use Pedidos ("Vai trabalhar no turno 3") ou mude na aba Semana.</p>
       <button class="principal" type="submit">Guardar regras</button>
     </form>
   </section>
@@ -528,6 +532,7 @@ function ligarEspaco(id){
   unsubs.esp_staff=onSnapshot(colRef(base+'/staff'),s=>{
     staff=s.docs.map(d=>({...d.data(),id:d.data().id||d.id}))
       .sort((a,b)=>String(a.nome).localeCompare(b.nome,'pt'));
+    preencherNoite([0,1,2].map((i)=>$('rNoite'+i).value||(rules.noite||[])[i]));
     if(!s.metadata.fromCache)carregado.add('staff');
     render();
   });
@@ -552,7 +557,7 @@ function atualizarPermissoes(){
   $('vazioEsp').hidden=!!e;
   $('v-escala').querySelector('.acoes').hidden=!e;
   $('navAcessos').hidden=!dono;
-  document.querySelectorAll('#fRegras input,#fRegras button').forEach(el=>el.disabled=!canEdit);
+  document.querySelectorAll('#fRegras input,#fRegras select,#fRegras button').forEach(el=>el.disabled=!canEdit);
   if(dono){
     if(document.activeElement!==$('aNome'))$('aNome').value=e.nome||'';
     if(document.activeElement!==$('aEditores'))$('aEditores').value=(e.editores||[]).join(', ');
@@ -716,7 +721,12 @@ function render(){renderSemana();renderEquipa();if(vistaAtual==='mes')renderMes(
 function preencherRegras(){
   $('rM').value=rules.M;$('rT').value=rules.T;$('rN').value=rules.N;
   $('rRest').value=rules.rest;$('rDias').value=rules.dias;
-
+  preencherNoite(rules.noite||[]);
+}
+function preencherNoite(l){
+  [0,1,2].forEach(i=>{
+    $('rNoite'+i).innerHTML='<option value="">—</option>'+staff.map(p=>`<option value="${esc(p.id)}"${p.id===l[i]?' selected':''}>${esc(p.nome)}</option>`).join('');
+  });
 }
 
 function tabelaTexto(){
@@ -776,7 +786,8 @@ $('apagar').addEventListener('click',async()=>{
 $('fRegras').addEventListener('submit',async e=>{
   e.preventDefault();
   if(!canEdit)return;
-  const r={M:+$('rM').value||0,T:+$('rT').value||0,N:+$('rN').value||0,rest:+$('rRest').value||0,dias:+$('rDias').value||0};
+  const noite=[...new Set([0,1,2].map(i=>$('rNoite'+i).value).filter(Boolean))];
+  const r={noite,M:+$('rM').value||0,T:+$('rT').value||0,N:+$('rN').value||0,rest:+$('rRest').value||0,dias:+$('rDias').value||0};
   try{await setDoc(docRef('espacos/'+espacoId+'/config/regras'),r,{merge:true});aviso('Regras guardadas.');}
   catch(err){aviso('Não foi possível guardar as regras.');}
 });
@@ -803,7 +814,7 @@ function pedidoDoDia(p,k){
     if(!x)fixo=t;
     else if(t==='tr')fixo=x;
     else if(t==='so')so=(so||[x]).filter(c=>c===x);
-    else so=(so||turnosDe(p)).filter(c=>c!==x);
+    else so=(so||turnosAuto(p)).filter(c=>c!==x);
   }
   return {fixo,so};
 }
@@ -875,14 +886,21 @@ function ligarMes(){ // o mês e uma semana de margem de cada lado, para o desca
   }
 }
 const mesPronto=()=>{const n=Object.keys(unsubs).filter(k=>k.startsWith('mes_')).length;const v=Object.values(semMes);return n>0&&v.length===n&&v.every(x=>x.pronto);};
+/* Turno 3: se houver ordem definida, só essas pessoas o recebem automaticamente. */
+const ordemNoite=()=>(rules.noite||[]).filter(id=>staff.some(p=>p.id===id));
+function turnosAuto(p){
+  const o=ordemNoite(),t=turnosDe(p);
+  if(!o.length)return t;
+  return o.includes(p.id)?[...new Set([...t,'3'])]:t.filter(c=>c!=='3');
+}
 /* Resumo de tudo o que influencia o horário do mês, para saber se algo mudou depois de guardado. */
-function dadosDoMes(equipa=staff){
+function dadosDoMes(equipa=staff,noite=rules.noite){
   const d=diasMes(),a=d[0],z=d.at(-1);
   const t=JSON.stringify([
     equipa.map(p=>[p.id,Number(p.horas)||40,[...turnosDe(p)].sort(),[...folgasDe(p)].sort()]).sort(),
     pedidos.filter(q=>q.ate>=a&&q.de<=z).map(q=>[q.pessoa,q.tipo,q.de,q.ate]).sort(),
     d.map(k=>{const x=previsto(k);return [x.out||0,x.in||0];}),
-    ['M','T','N','rest','dias','cout','cin'].map(k=>Number(rules[k]))
+    ['M','T','N','rest','dias','cout','cin'].map(k=>Number(rules[k])),...(noite?.length?[noite]:[])
   ]);
   let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;
   return t.length+'-'+h;
@@ -919,7 +937,7 @@ function renderMes(){
 function resumo(){
   const nome=Object.fromEntries(staff.map(p=>[p.id,p.nome])),itens=[];
   const porDia={};
-  for(const f of proposta.faltas)(porDia[f.dia]=porDia[f.dia]||[]).push(f.turno==='pausa'?'ninguém na receção durante uma pausa':`${f.faltam} no turno ${f.turno}`);
+  for(const f of proposta.faltas)(porDia[f.dia]=porDia[f.dia]||[]).push(f.turno==='pausa'?'ninguém na receção durante uma pausa':`${f.faltam} no turno ${f.turno}${f.turno==='3'?', escolha outra pessoa em Pedidos':''}`);
   const dias=Object.entries(porDia);
   dias.slice(0,8).forEach(([k,l])=>itens.push(`${DAYS_FULL[iSem(k)]}, dia ${Number(k.slice(8))}: falta gente (${l.join(', ')})`));
   if(dias.length>8)itens.push(`e mais ${dias.length-8} dias com falta de gente (a vermelho na tabela)`);
@@ -945,7 +963,7 @@ async function gerar(){
       return v.length?(previsto(k)[x]||0)/(v.reduce((a,b)=>a+b,0)/v.length):0;
     };
     const dias=chaves.map((k,i)=>({noMes:noMes.has(k),semana:Math.floor(i/7),fds:eFds(k),precisa:precisa(k),movimento:{out:peso('out',k),in:peso('in',k)}}));
-    const gente=staff.filter(p=>turnosDe(p).length);
+    const gente=staff.filter(p=>turnosAuto(p).length),noite=ordemNoite();
     const pessoas=staff.map(p=>{
       const auto=gente.includes(p),fixo=[],so=[];
       for(const k of chaves){
@@ -958,7 +976,7 @@ async function gerar(){
         else if(!auto||folgasDe(p).includes(iSem(k)))f='F';
         fixo.push(f);so.push(q.so);
       }
-      return {id:p.id,quota:Math.min(Number(rules.dias)||5,Math.floor((Number(p.horas)||40)/HORAS_TURNO)),pode:turnosDe(p),fixo,so};
+      return {id:p.id,quota:Math.min(Number(rules.dias)||5,Math.floor((Number(p.horas)||40)/HORAS_TURNO)),pode:turnosAuto(p),noite:noite.includes(p.id)?noite.indexOf(p.id):undefined,fixo,so};
     });
     const emFalta=r=>r.faltas.reduce((a,f)=>a+f.faltam,0);
     let res=null;
@@ -1054,6 +1072,7 @@ function lerHorario(texto){
       const [a,...r]=x.split(/\s+/),v=r.join('').split(',');
       if(a==='turnos')p.turnos=v.filter(c=>SHIFT[c]);
       else if(a==='folgas')p.folgas=v.map(y=>DIAS_CURTOS.indexOf(semAcentos(y))).filter(i=>i>=0);
+      else if(a==='noite')p.noite=Number(v[0]);
       else p.funcao=x;
     }
     linhas.push(p);
@@ -1084,6 +1103,7 @@ $('impResultado').addEventListener('click',async e=>{
   if(!mesPronto())return aviso('Espere um momento e tente de novo.');
   e.target.disabled=true;
   const base='espacos/'+espacoId,lote=writeBatch(fs),semanas={},equipa=staff.map(p=>({...p}));
+  const noite=[];
   importado.linhas.forEach((p,z)=>{
     let s=p.existe&&equipa.find(x=>x.id===p.existe.id);
     if(!s){
@@ -1093,6 +1113,7 @@ $('impResultado').addEventListener('click',async e=>{
       equipa.push(s);
     }
     for(const x of ['funcao','turnos','folgas'])if(p[x])s[x]=p[x];
+    if(p.noite>=1&&p.noite<=3)noite[p.noite-1]=s.id;
     lote.set(docRef(base+'/staff/'+s.id),s);
     diasMes().forEach((k,i)=>{
       const w=segDe(k),b=semMes[w],x=semanas[w]=semanas[w]||{assign:{...b.assign},auto:{...b.auto}};
@@ -1102,7 +1123,9 @@ $('impResultado').addEventListener('click',async e=>{
     });
   });
   for(const [w,x] of Object.entries(semanas))lote.set(docRef(base+'/semanas/'+w),{v:2,...x});
-  lote.set(docRef(base+'/config/mes-'+chaveMes()),{dados:dadosDoMes(equipa)});
+  const ordem=noite.filter(Boolean).length?noite.filter(Boolean):rules.noite;
+  if(ordem)lote.set(docRef(base+'/config/regras'),{noite:ordem},{merge:true});
+  lote.set(docRef(base+'/config/mes-'+chaveMes()),{dados:dadosDoMes(equipa,ordem)});
   try{
     await lote.commit();
     importado=null;proposta=null;$('impTexto').value='';$('impResultado').innerHTML='';$('importar').open=false;

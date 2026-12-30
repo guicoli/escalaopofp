@@ -3,6 +3,7 @@
    pessoas: [{id, quota, pode:[códigos], fixo:[código|null], so:[[códigos]|null]}]
             fixo = já decidido (pedido, marcação à mão ou dia fora do mês; '' = fora do mês e por preencher)
             so   = turnos permitidos nesse dia, quando um pedido os altera
+   pessoas[].noite (opcional): lugar na ordem de quem faz o turno 3, 0 = primeira escolha
    grupos:  {out:[códigos], in:[códigos]} turnos que contam para os check-outs e para os check-ins
    balcao:  [códigos] que garantem a receção durante as pausas dos colegas
    turnos:  {código:{ini,fim,pausa}} em minutos; descanso em minutos */
@@ -68,6 +69,32 @@ export function gerarMes({dias,pessoas,turnos,grupos={},balcao=[],descanso,semen
     return Math.max(0,Math.min(q,dentro.length));
   }));
 
+  // Turno 3 com ordem definida: distribui-se primeiro, noite a noite, à primeira pessoa da ordem que possa. Fica fechado.
+  const ordem=pessoas.map((p,k)=>k).filter(k=>pessoas[k].noite!==undefined).sort((a,b)=>pessoas[a].noite-pessoas[b].noite);
+  if(ordem.length){
+    const doMes=(k,w)=>diasDaSemana[w].filter(i=>dias[i].noMes&&trab(g[k][i])).length;
+    const pode=(k,i,max)=>{
+      const l=g[k];
+      if(!livre[k][i]||trab(l[i])||!op[k][i].includes('3'))return false;
+      if(i&&trab(l[i-1])&&1440+turnos['3'].ini-turnos[l[i-1]].fim<descanso)return false;
+      if(i<D-1&&trab(l[i+1])&&1440+turnos[l[i+1]].ini-turnos['3'].fim<descanso)return false;
+      const w=semanas.indexOf(dias[i].semana);
+      let n=0;for(const j of diasDaSemana[w])if(trab(l[j])||conta(l[j]))n++;
+      if(n>=pessoas[k].quota)return false;
+      let a=i,z=i;while(a>0&&trab(l[a-1]))a--;while(z<D-1&&trab(l[z+1]))z++;
+      return z-a+1<=max;
+    };
+    for(let i=0;i<D;i++){
+      if(!dias[i].noMes)continue;
+      let tem=g.filter(l=>l[i]==='3').length;
+      for(const max of [5,MAX_SEGUIDOS])for(const k of ordem)if(tem<(dias[i].precisa['3']||0)&&pode(k,i,max)){g[k][i]='3';livre[k][i]=false;tem++;}
+    }
+    for(const k of ordem){
+      op[k]=op[k].map(o=>o.filter(c=>c!=='3'));
+      alvo[k]=alvo[k].map((q,w)=>Math.max(q,doMes(k,w)));
+    }
+  }
+
   const custoPessoa=k=>{
     const l=g[k];let duro=0,c=0,seg=0,fds=0,noites=0;
     for(let i=0;i<D;i++){
@@ -98,7 +125,7 @@ export function gerarMes({dias,pessoas,turnos,grupos={},balcao=[],descanso,semen
     for(let i=0;i<D-1;i++)if(dias[i].fds&&dias[i+1].fds&&dias[i].noMes&&!trab(l[i])&&!trab(l[i+1]))livreFds=true;
     if(!livreFds)c+=80;
     c+=5*fds*fds;
-    if(pessoas[k].pode.some(x=>x!=='3'))c+=2*noites*noites;
+    if(pessoas[k].noite===undefined&&pessoas[k].pode.some(x=>x!=='3'))c+=2*noites*noites;
     return [duro,c];
   };
   const memo=new Map();
@@ -115,7 +142,7 @@ export function gerarMes({dias,pessoas,turnos,grupos={},balcao=[],descanso,semen
     for(const t of COBRE){
       const tem=n[t]||0,q=dias[i].precisa[t]||0;
       if(tem<q)c+=(t==='3'?3000:2000)*(q-tem);
-      else if(tem>q)c+=(t==='3'?300:25)*(tem-q)**2;
+      else if(tem>q)c+=(t==='3'?3000:25)*(tem-q)**2;
     }
     for(const m in grupos){ // quem sobra vai para os dias com mais movimento
       const mov=dias[i].movimento?.[m]||0;if(!mov)continue;
