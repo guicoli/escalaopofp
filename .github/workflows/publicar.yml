@@ -16,7 +16,7 @@ jobs:
       - if: env.TEM_CHAVE == 'true'
         uses: actions/checkout@v4
       - if: env.TEM_CHAVE == 'true'
-        run: mkdir -p public && cp index.html public/
+        run: mkdir -p public && cp index.html *.png public/
       - if: env.TEM_CHAVE == 'true'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:

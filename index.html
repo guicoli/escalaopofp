@@ -1,13 +1,18 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8">
 <title>Escala da receção</title>
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<meta name="theme-color" content="#10516d">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
 <style>
 :root{
-  --paper:#f3f6f5;--card:#ffffff;--ink:#132530;--soft:#5a6b73;--line:#d6dfdc;
-  --acc:#0e6b6b;--warn:#b42318;--ok:#17703a;--head:#f8faf9;
-  --m:#cfe7f2;--t:#fde3c7;--n:#d2cff4;--f:#e6ece9;--v:#cdeedb;--a:#f6d1d8;
+  /* cores do logo: azul-petróleo do fundo e as quatro pás do cata-vento */
+  --marca:#10516d;--vermelho:#f00000;--limao:#dfe94f;--agua:#a9dedb;--azul:#4f86c0;
+  --paper:#f2f6f8;--card:#ffffff;--ink:#0d3344;--soft:#51697a;--line:#d0dde3;
+  --acc:var(--marca);--warn:#c00d0d;--ok:#1c6b45;--head:#f5f9fa;
+  --m:#eff4ae;--t:#c3e8e5;--n:#bed3ec;--f:#e8edf0;--v:#cbe7b9;--a:#fbcaca;
   --disp:Overpass,"Trebuchet MS",system-ui,sans-serif;
   color-scheme:light;
 }
@@ -27,18 +32,28 @@ button.principal{background:var(--acc);border-color:var(--acc);color:#fff}
 input,textarea,select{min-height:44px;width:100%;border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:6px 10px}
 textarea{min-height:90px}
 
+.wrap.top{padding-block:14px}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding-block:14px}
+.faixa{background:var(--marca);color:#fff}
+.cores{height:5px;background:linear-gradient(90deg,var(--vermelho) 25%,var(--limao) 25% 50%,var(--agua) 50% 75%,var(--azul) 75%)}
+.top img{height:84px;width:auto;display:block}
+.top button{background:transparent;border-color:#ffffff80}
+.top button:hover{border-color:#fff;background:#ffffff1f}
+.top select{color:var(--ink)}
+.top :focus-visible{outline-color:var(--limao)}
 .espaco{display:flex;gap:8px;align-items:center}
 .espaco select{min-width:200px;width:auto}
 .semana{display:flex;align-items:center;gap:4px;margin-left:auto}
 .semana button{width:44px;padding:0;font-size:22px;line-height:1}
+.semana #hoje{width:auto;padding:6px 14px;font-size:16px}
 #wname{min-width:15em;text-align:center}
 nav{display:flex;gap:4px}
 nav a{color:inherit;text-decoration:none;font-weight:600;padding:10px 12px;border-radius:8px}
-nav a[aria-current]{background:var(--ink);color:var(--paper)}
-#sair{font-size:14px}
+nav a:hover{background:#ffffff1f}
+nav a[aria-current]{background:#fff;color:var(--marca)}
+#sair{font-size:14px;margin-left:auto}
 
-main{padding-block:12px 90px}
+main.wrap{padding-block:18px 90px}
 .acoes{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px;flex-wrap:wrap}
 .aviso-box,.vazio{padding:12px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--soft);margin-bottom:12px}
 
@@ -52,18 +67,18 @@ table{border-collapse:collapse;width:100%;min-width:900px}
 th,td{padding:8px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
 thead th{font-size:15px;background:var(--head)}
 th small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
-tbody th{position:sticky;left:0;background:var(--card);text-align:left;min-width:160px;z-index:1}
+tbody th{position:sticky;left:0;background:var(--card);text-align:left;min-width:150px;z-index:1}
 tbody th small{font-size:14px}
 td{padding:4px}
-td select{min-width:118px;border:0;border-radius:6px;background:transparent;font:600 14px var(--disp);padding:9px 4px;text-align:center;cursor:pointer;color:var(--ink)}
+td select{min-width:0;border:0;border-radius:6px;background:transparent;font:600 13.5px var(--disp);padding:9px 0;text-align:center;cursor:pointer;color:var(--ink)}
 td select:disabled{cursor:default;opacity:1}
-td.c-M{background:var(--m)}td.c-T{background:var(--t)}td.c-N{background:var(--n)}
-td.c-F{background:var(--f)}td.c-V{background:var(--v)}td.c-A{background:var(--a)}
+.c-M{background:var(--m)}.c-T{background:var(--t)}.c-N{background:var(--n)}
+.c-F{background:var(--f)}.c-V{background:var(--v)}.c-A{background:var(--a)}
 td.horas{font-weight:700;white-space:nowrap;padding:8px 12px}
 td.horas small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
 tfoot th{text-align:left;font-weight:700;background:var(--head)}
-tfoot td{font-size:13px;white-space:nowrap;padding:8px 4px}
-tfoot td span{display:inline-block;padding:1px 5px;border-radius:5px;margin:1px}
+tfoot td{font-size:12px;white-space:nowrap;padding:8px 2px}
+tfoot td span{display:inline-block;padding:1px 3px;border-radius:4px;margin:1px}
 tfoot .ok{color:var(--ok)}
 .warn{color:var(--warn);font-weight:700}
 tfoot .warn{background:#fde4e1}
@@ -73,7 +88,7 @@ tfoot .warn{background:#fde4e1}
 
 .cabeca{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 .row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;font-weight:400;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:12px 0}
-.row:hover{background:#eaf0ee}
+.row:hover{background:#e4eef2}
 .row .grow{flex:1}
 .row .t{display:block;font-weight:700}
 .row small{display:block;color:var(--soft);font-size:14px}
@@ -91,7 +106,11 @@ dialog::backdrop{background:#0007}
 .acoes2{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
 .acoes2 #apagar{margin-right:auto;color:var(--warn)}
 
-#login{max-width:400px;margin:10vh auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px}
+body:has(#login:not([hidden])){background:var(--marca)}
+#login{max-width:432px;margin:auto;padding:5vh 16px 40px}
+#login img{display:block;width:210px;height:auto;margin:0 auto 24px}
+.cartao{background:var(--card);border-radius:16px;overflow:hidden}
+.cartao>div:last-child{padding:28px}
 #login h1{margin-bottom:14px}
 #entrarGoogle{width:100%}
 .ou{text-align:center;color:var(--soft);font-size:14px;margin:12px 0}
@@ -110,6 +129,8 @@ dialog::backdrop{background:#0007}
 <div id="toast" role="status" hidden></div>
 
 <section id="login" hidden>
+  <img src="logo.png" width="282" height="278" alt="Four Points by Sheraton Matosinhos">
+  <div class="cartao"><div class="cores"></div><div>
   <h1>Escala da receção</h1>
   <button id="entrarGoogle" type="button">Continuar com o Google</button>
   <p class="ou">ou com email e palavra-passe</p>
@@ -128,10 +149,12 @@ dialog::backdrop{background:#0007}
     <button class="principal" type="submit">Criar conta</button>
     <button id="irEntrar" type="button">Já tenho conta</button>
   </form>
+  </div></div>
 </section>
 
 <div id="app" hidden>
-<header class="wrap top">
+<header class="faixa"><div class="wrap top">
+  <img src="logo.png" width="282" height="278" alt="Four Points by Sheraton Matosinhos">
   <h1>Escala da receção</h1>
   <div class="espaco">
     <select id="espaco" aria-label="Espaço"></select>
@@ -145,7 +168,7 @@ dialog::backdrop{background:#0007}
   </div>
   <nav aria-label="Principal"><a href="#escala">Escala</a><a href="#equipa">Equipa</a><a href="#acessos" id="navAcessos" hidden>Acessos</a></nav>
   <button id="sair">Sair</button>
-</header>
+</div><div class="cores"></div></header>
 
 <main class="wrap">
   <section id="semEspaco" hidden>
