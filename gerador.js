@@ -1,13 +1,14 @@
 /* Gera o horário de um mês. Não depende da página nem do Firebase.
-   dias:    [{noMes, semana, fds, precisa:{'1':n,'2':n,'3':n}}]  por ordem, com uma semana de margem antes e depois do mês
+   dias:    [{noMes, semana, fds, precisa:{'1':n,'2':n,'3':n,out:n,in:n}}]  por ordem, com uma semana de margem antes e depois do mês
    pessoas: [{id, quota, pode:[códigos], fixo:[código|null], so:[[códigos]|null]}]
             fixo = já decidido (pedido, marcação à mão ou dia fora do mês; '' = fora do mês e por preencher)
             so   = turnos permitidos nesse dia, quando um pedido os altera
+   grupos:  {out:[códigos], in:[códigos]} turnos que contam para os check-outs e para os check-ins
    turnos:  {código:{ini,fim}} em minutos; descanso em minutos */
 export const MAX_SEGUIDOS=6;
 const COBRE=['1','2','3'];
 
-export function gerarMes({dias,pessoas,turnos,descanso,semente=1,passos=400000,limiteMs=5000}){
+export function gerarMes({dias,pessoas,turnos,grupos={},descanso,semente=1,passos=400000,limiteMs=5000}){
   let s=(semente*2654435761)>>>0||1;
   const rnd=()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};
   const int=n=>Math.floor(rnd()*n);
@@ -71,6 +72,11 @@ export function gerarMes({dias,pessoas,turnos,descanso,semente=1,passos=400000,l
       if(tem<q)c+=(t==='3'?1500:1000)*(q-tem);
       else if(tem>q)c+=(t==='3'?300:25)*(tem-q)**2;
     }
+    for(const m in grupos){
+      const q=dias[i].precisa[m]||0;if(!q)continue;
+      const tem=grupos[m].reduce((a,t)=>a+(n[t]||0),0);
+      if(tem<q)c+=900*(q-tem);
+    }
     for(const t in n)if(!COBRE.includes(t))c+=8*n[t]*n[t];
     return c;
   };
@@ -118,6 +124,10 @@ export function gerarMes({dias,pessoas,turnos,descanso,semente=1,passos=400000,l
   dias.forEach((d,i)=>{if(d.noMes)for(const t of COBRE){
     const tem=copia.filter(l=>l[i]===t).length,q=d.precisa[t]||0;
     if(tem<q)faltas.push({dia:i,turno:t,faltam:q-tem});
+  }
+  if(d.noMes)for(const m in grupos){
+    const tem=copia.filter(l=>grupos[m].includes(l[i])).length,q=d.precisa[m]||0;
+    if(tem<q)faltas.push({dia:i,turno:m,faltam:q-tem});
   }});
   pessoas.forEach((p,k)=>{
     let n=0;diasDaSemana.forEach((ds,w)=>{n+=Math.max(0,alvo[k][w]-ds.filter(i=>dias[i].noMes&&trab(copia[k][i])).length);});

@@ -249,10 +249,10 @@ body:has(#login:not([hidden])){background:var(--marca)}
 
   <section id="v-previsao" hidden>
     <h2 id="prTitulo"></h2>
-    <p class="ajuda">Escreva os check-outs e check-ins previstos. Os dias com mais movimento recebem mais pessoas. Também pode copiar as colunas do Excel e colar na primeira célula.</p>
+    <p class="ajuda">Escreva os check-outs e check-ins previstos. Os dias com mais movimento recebem mais pessoas: para os check-outs contam os turnos 1, 4 e 5; para os check-ins, os turnos 2, 5, 6 e 6*. Também pode copiar as colunas do Excel e colar na primeira célula.</p>
     <div class="grade" style="max-width:640px;margin-bottom:16px">
-      <label>Check-outs que uma pessoa atende no turno 1<input id="prCout" type="number" min="1"></label>
-      <label>Check-ins que uma pessoa atende no turno 2<input id="prCin" type="number" min="1"></label>
+      <label>Check-outs que uma pessoa atende (até às 12h)<input id="prCout" type="number" min="1"></label>
+      <label>Check-ins que uma pessoa atende (a partir das 15h)<input id="prCin" type="number" min="1"></label>
     </div>
     <div class="tabela prev-caixa"><table id="gridPrev" class="prev"></table></div>
   </section>
@@ -353,6 +353,13 @@ const opcoes=atual=>{
 const duracao=m=>Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
 const DEF={M:2,T:2,N:1,rest:11,dias:5,cout:30,cin:30};
 const TURNOS_BASE=['1','2','3'];
+/* Check-out até às 12:00 e check-in a partir das 15:00. Conta quem está na receção pelo menos metade desse período. */
+const MOVIMENTO={
+  out:{nome:'check-outs (até às 12h)',de:min('07:00'),ate:min('12:00')},
+  in:{nome:'check-ins (a partir das 15h)',de:min('15:00'),ate:min('20:00')}
+};
+const RECECAO=['1','2','4','5','6','6*'];
+const GRUPOS=Object.fromEntries(Object.entries(MOVIMENTO).map(([m,j])=>[m,RECECAO.filter(c=>Math.min(SHIFT[c].fim,j.ate)-Math.max(SHIFT[c].ini,j.de)>=(j.ate-j.de)/2)]));
 
 let auth=null, fs=null, user=null, criando=false;
 let espacos={}, espacoId=null, ligado=null, pendente=null, dono=false, canEdit=false;
@@ -628,6 +635,10 @@ function alertas(){
     const falta=precisa(keyOf(addDays(monday,i)))[c]-cobertura(i,c);
     if(falta>0)out.push(`${DAYS_FULL[i]}: falta${falta>1?'m':''} ${falta} no turno ${c}`);
   }
+  for(const i of IDX)for(const m in GRUPOS){
+    const falta=precisa(keyOf(addDays(monday,i)))[m]-GRUPOS[m].reduce((a,c)=>a+cobertura(i,c),0);
+    if(falta>0)out.push(`${DAYS_FULL[i]}: falta${falta>1?'m':''} ${falta} para os ${MOVIMENTO[m].nome}`);
+  }
   for(const p of staff){
     const h=horasDe(p.id),max=Number(p.horas)||40;
     if(h>max)out.push(`${p.nome}: ${h} h (máximo ${max} h)`);
@@ -760,9 +771,9 @@ const previsto=k=>(previsoes[k.slice(0,7)]||{})[Number(k.slice(8))]||{};
 function precisa(k){
   const x=previsto(k);
   return {
-    '1':Math.max(Number(rules.M)||0,Math.ceil((x.out||0)/(Number(rules.cout)||30))),
-    '2':Math.max(Number(rules.T)||0,Math.ceil((x.in||0)/(Number(rules.cin)||30))),
-    '3':Number(rules.N)||0
+    '1':Number(rules.M)||0,'2':Number(rules.T)||0,'3':Number(rules.N)||0,
+    out:Math.ceil((x.out||0)/(Number(rules.cout)||30)),
+    in:Math.ceil((x.in||0)/(Number(rules.cin)||30))
   };
 }
 /* tipo: um código de ausência, "so:X" (só o turno X) ou "nao:X" (nunca o turno X) */
@@ -860,14 +871,14 @@ function renderMes(){
     return `<tr><th scope="row">${esc(p.nome)}</th>${l.map(c=>`<td style="${estilo(c)}" title="${INFO[c]?c+' · '+INFO[c].nome:''}">${c}</td>`).join('')}<td class="n">${l.filter(c=>SHIFT[c]).length}</td><td class="n">${l.filter(c=>c==='3').length}</td><td class="n">${l.filter((c,i)=>SHIFT[c]&&eFds(d[i])).length}</td></tr>`;
   }).join('');
   const cob=COBERTURA.map(([c])=>`<tr><th scope="row">Turno ${c}</th>${d.map(k=>{const q=precisa(k)[c],n=staff.filter(p=>celula(p.id,k)===c).length;return `<td class="${n<q?'warn':'ok'}" title="${n} de ${q}">${n}/${q}</td>`;}).join('')}<td colspan="3"></td></tr>`).join('');
-  const mov=canEdit&&d.some(k=>previsto(k).in||previsto(k).out)?[['out','Check-outs'],['in','Check-ins']].map(([x,n])=>`<tr><th scope="row">${n}</th>${d.map(k=>`<td>${previsto(k)[x]??''}</td>`).join('')}<td colspan="3"></td></tr>`).join(''):'';
+  const mov=canEdit&&d.some(k=>previsto(k).in||previsto(k).out)?[['out','Check-outs'],['in','Check-ins']].map(([x,n])=>`<tr><th scope="row">${n}</th>${d.map(k=>{const q=precisa(k)[x],n=staff.filter(p=>GRUPOS[x].includes(celula(p.id,k))).length;return `<td${n<q?' class="warn"':''} title="${n} de ${q} pessoas">${previsto(k)[x]??''}</td>`;}).join('')}<td colspan="3"></td></tr>`).join(''):'';
   $('gridMes').innerHTML=head+`<tbody>${body}</tbody><tfoot>${cob}${mov}</tfoot>`;
 }
 
 function resumo(){
   const nome=Object.fromEntries(staff.map(p=>[p.id,p.nome])),itens=[];
   const porDia={};
-  for(const f of proposta.faltas)(porDia[f.dia]=porDia[f.dia]||[]).push(`${f.faltam} no turno ${f.turno}`);
+  for(const f of proposta.faltas)(porDia[f.dia]=porDia[f.dia]||[]).push(`${f.faltam} ${MOVIMENTO[f.turno]?'para os '+MOVIMENTO[f.turno].nome:'no turno '+f.turno}`);
   const dias=Object.entries(porDia);
   dias.slice(0,8).forEach(([k,l])=>itens.push(`${DAYS_FULL[iSem(k)]}, dia ${Number(k.slice(8))}: falta gente (${l.join(', ')})`));
   if(dias.length>8)itens.push(`e mais ${dias.length-8} dias com falta de gente (a vermelho na tabela)`);
@@ -901,7 +912,7 @@ async function gerar(){
       }
       return {id:p.id,quota:Math.min(Number(rules.dias)||5,Math.floor((Number(p.horas)||40)/HORAS_TURNO)),pode:turnosDe(p),fixo,so};
     });
-    const res=gerarMes({dias,pessoas,turnos:SHIFT,descanso:Number(rules.rest)*60,semente:semente++});
+    const res=gerarMes({dias,pessoas,turnos:SHIFT,grupos:GRUPOS,descanso:Number(rules.rest)*60,semente:semente++});
     const celulas={};
     pessoas.forEach((p,a)=>{
       if(!gente.some(x=>x.id===p.id)&&!pedidos.some(q=>q.pessoa===p.id))return;
@@ -966,12 +977,12 @@ function renderPrevisao(){
   const d=diasMes(),id=espacoId+chaveMes();
   if(prevDe!==id){ // só redesenha ao mudar de mês, para não perder o que está a ser escrito
     prevDe=id;
-    $('gridPrev').innerHTML=`<thead><tr><th scope="col">Dia</th><th scope="col">Check-outs</th><th scope="col">Check-ins</th><th scope="col">Pessoas (turno 1 / 2)</th></tr></thead><tbody>${d.map((k,i)=>`<tr${eFds(k)?' class="fds"':''}><th scope="row">${Number(k.slice(8))} <small style="display:inline">${DAYS[iSem(k)]}</small></th>${['out','in'].map(x=>`<td><input type="number" min="0" inputmode="numeric" data-c="${x}" data-n="${i+1}" aria-label="${x==='out'?'Check-outs':'Check-ins'} do dia ${i+1}"></td>`).join('')}<td data-q="${k}"></td></tr>`).join('')}</tbody>`;
+    $('gridPrev').innerHTML=`<thead><tr><th scope="col">Dia</th><th scope="col">Check-outs</th><th scope="col">Check-ins</th><th scope="col">Pessoas (check-out / check-in)</th></tr></thead><tbody>${d.map((k,i)=>`<tr${eFds(k)?' class="fds"':''}><th scope="row">${Number(k.slice(8))} <small style="display:inline">${DAYS[iSem(k)]}</small></th>${['out','in'].map(x=>`<td><input type="number" min="0" inputmode="numeric" data-c="${x}" data-n="${i+1}" aria-label="${x==='out'?'Check-outs':'Check-ins'} do dia ${i+1}"></td>`).join('')}<td data-q="${k}"></td></tr>`).join('')}</tbody>`;
   }
   $('gridPrev').querySelectorAll('input').forEach(x=>{
     if(x!==document.activeElement)x.value=(previsoes[chaveMes()]||{})[x.dataset.n]?.[x.dataset.c]??'';
   });
-  $('gridPrev').querySelectorAll('[data-q]').forEach(x=>{const q=precisa(x.dataset.q);x.textContent=q['1']+' / '+q['2'];});
+  $('gridPrev').querySelectorAll('[data-q]').forEach(x=>{const q=precisa(x.dataset.q);x.textContent=(q.out||'–')+' / '+(q.in||'–');});
 }
 async function guardarPrevisao(){
   const dias={};
