@@ -12,7 +12,6 @@
   --marca:#10516d;--vermelho:#f00000;--limao:#dfe94f;--agua:#a9dedb;--azul:#4f86c0;
   --paper:#f2f6f8;--card:#ffffff;--ink:#0d3344;--soft:#51697a;--line:#d0dde3;
   --acc:var(--marca);--warn:#c00d0d;--ok:#1c6b45;--head:#f5f9fa;
-  --m:#eff4ae;--t:#c3e8e5;--n:#bed3ec;--f:#e8edf0;--v:#cbe7b9;--a:#fbcaca;
   --disp:Overpass,"Trebuchet MS",system-ui,sans-serif;
   color-scheme:light;
 }
@@ -70,10 +69,12 @@ th small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
 tbody th{position:sticky;left:0;background:var(--card);text-align:left;min-width:150px;z-index:1}
 tbody th small{font-size:14px}
 td{padding:4px}
-td select{min-width:0;border:0;border-radius:6px;background:transparent;font:600 13.5px var(--disp);padding:9px 0;text-align:center;cursor:pointer;color:var(--ink)}
-td select:disabled{cursor:default;opacity:1}
-.c-M{background:var(--m)}.c-T{background:var(--t)}.c-N{background:var(--n)}
-.c-F{background:var(--f)}.c-V{background:var(--v)}.c-A{background:var(--a)}
+.cel{position:relative;min-width:88px;height:56px;padding:0;border-right:1px solid var(--line)}
+.cel b{display:block;font-size:17px;font-weight:800;line-height:1.15}
+.cel small{display:block;font-size:11.5px;line-height:1.2;white-space:nowrap}
+.cel select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;color:var(--ink)}
+.cel select:disabled{cursor:default}
+.cel:focus-within{outline:3px solid var(--azul);outline-offset:-3px}
 td.horas{font-weight:700;white-space:nowrap;padding:8px 12px}
 td.horas small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
 tfoot th{text-align:left;font-weight:700;background:var(--head)}
@@ -83,8 +84,9 @@ tfoot .ok{color:var(--ok)}
 .warn{color:var(--warn);font-weight:700}
 tfoot .warn{background:#fde4e1}
 
-.legenda{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;font-size:14px}
-.legenda span{padding:4px 10px;border-radius:6px;font-weight:600}
+.legenda{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 16px;margin:18px 0 0;padding:0;list-style:none;font-size:14px}
+.legenda li{display:flex;align-items:center;gap:8px}
+.legenda b{min-width:36px;padding:3px 6px;border-radius:5px;text-align:center;border:1px solid #0d334426}
 
 .cabeca{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 .row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;font-weight:400;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:12px 0}
@@ -187,14 +189,7 @@ body:has(#login:not([hidden])){background:var(--marca)}
     <div id="alertas" class="alertas"></div>
     <p id="vazio" class="vazio" hidden>Ainda não há pessoas neste espaço. Adicione-as na aba Equipa.</p>
     <div class="tabela"><table id="grid"></table></div>
-    <p class="legenda">
-      <span class="c-M">Manhã 07–15</span>
-      <span class="c-T">Tarde 15–23</span>
-      <span class="c-N">Noite 23–07</span>
-      <span class="c-F">Folga</span>
-      <span class="c-V">Férias</span>
-      <span class="c-A">Baixa</span>
-    </p>
+    <ul class="legenda" id="legenda" aria-label="Legenda"></ul>
   </section>
 
   <section id="v-equipa" hidden>
@@ -203,9 +198,9 @@ body:has(#login:not([hidden])){background:var(--marca)}
 
     <h2 class="sec">Regras da escala</h2>
     <form id="fRegras" class="grade">
-      <label>Pessoas na manhã (por dia)<input id="rM" type="number" min="0" value="2"></label>
-      <label>Pessoas na tarde (por dia)<input id="rT" type="number" min="0" value="2"></label>
-      <label>Pessoas na noite (por dia)<input id="rN" type="number" min="0" value="1"></label>
+      <label>Pessoas no turno 1, 07:00–15:30 (por dia)<input id="rM" type="number" min="0" value="2"></label>
+      <label>Pessoas no turno 2, 15:00–23:30 (por dia)<input id="rT" type="number" min="0" value="2"></label>
+      <label>Pessoas no turno 3, 23:15–07:15 (por dia)<input id="rN" type="number" min="0" value="1"></label>
       <label>Descanso mínimo entre turnos (h)<input id="rRest" type="number" min="0" value="11"></label>
       <label>Máximo de dias de trabalho por semana<input id="rDias" type="number" min="0" max="7" value="5"></label>
       <button class="principal" type="submit">Guardar regras</button>
@@ -256,8 +251,39 @@ const CONFIG_OK=firebaseConfig.apiKey!=="COLE_AQUI";
 const DAYS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 const DAYS_FULL=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
 const IDX=[0,1,2,3,4,5,6];
-const SHIFT={M:{nome:'Manhã',ini:7,fim:15},T:{nome:'Tarde',ini:15,fim:23},N:{nome:'Noite',ini:23,fim:31}};
-const OPC={'':'—',M:'Manhã 07–15',T:'Tarde 15–23',N:'Noite 23–07',F:'Folga',V:'Férias',A:'Baixa'};
+/* Legenda do hotel: [código, início, fim, cor] para turnos; [código, nome, cor] para ausências. */
+const TURNOS=[
+  ['1','07:00','15:30','#b5c6e6'],['2','15:00','23:30','#f7cbaf'],['3','23:15','07:15','#000000'],
+  ['4','08:00','16:30','#c6dfb6'],['5','09:00','17:30','#fee59d'],['6','11:00','19:30','#fdbf2d'],
+  ['6*','12:00','20:30','#fdbf2d'],['N','09:00','18:00','#6f359e'],['E','10:00','18:30','#6f359e'],
+  ['E*','10:30','19:00','#6f359e'],['GS','09:30','18:00','#fecccd'],['DM','09:00','18:00','#fee59d']
+];
+const AUSENCIAS=[
+  ['F','Folga','#bfbfbf'],['FE','Férias','#e58981'],['FD','Feriado Gozado','#fd9a9b'],
+  ['FJ','Falta Justificada','#ffffff'],['FI','Falta Injustificada','#ffffff'],['BX','Baixa Médica','#ffffff'],
+  ['R','Recuperação','#ffffff'],['LC','Licença Cas./Nojo','#ffffff']
+];
+const HORAS_TURNO=8; // horas de trabalho por turno, já sem a pausa
+const min=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
+const SHIFT={},INFO={};
+for(const [c,a,b,cor] of TURNOS){
+  SHIFT[c]={ini:min(a),fim:min(b)+(min(b)<=min(a)?1440:0)};
+  INFO[c]={nome:a+' – '+b,curto:a+'–'+b,cor};
+}
+for(const [c,nome,cor] of AUSENCIAS)INFO[c]={nome,curto:'',cor};
+const estilo=c=>INFO[c]?`background:${INFO[c].cor};color:${['3','N','E','E*'].includes(c)?'#fff':'var(--ink)'}`:'';
+const COBERTURA=[['1','M'],['2','T'],['3','N']]; // turno e campo onde o mínimo está guardado nas regras
+const ANTIGOS={M:'1',T:'2',N:'3',F:'F',V:'FE',A:'BX'}; // códigos das semanas gravadas antes desta legenda
+const lerSemana=d=>{
+  const w=d.assign||{};
+  if(d.v===2)return w;
+  return Object.fromEntries(Object.entries(w).map(([id,r])=>[id,r.map(c=>ANTIGOS[c]||'')]));
+};
+const opcoes=atual=>{
+  const o=l=>l.map(([c])=>`<option value="${c}"${c===atual?' selected':''}>${c} · ${INFO[c].nome}</option>`).join('');
+  return `<option value="">— (vazio)</option><optgroup label="Turnos">${o(TURNOS)}</optgroup><optgroup label="Folgas e ausências">${o(AUSENCIAS)}</optgroup>`;
+};
+const duracao=m=>Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
 const DEF={M:2,T:2,N:1,rest:11,dias:5};
 
 let auth=null, fs=null, user=null, criando=false;
@@ -271,7 +297,7 @@ function mondayOf(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
 function keyOf(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
 const fmt=(d,o)=>d.toLocaleDateString('pt-PT',o||{day:'numeric',month:'short'});
-const horas=c=>SHIFT[c]?SHIFT[c].fim-SHIFT[c].ini:0;
+const horas=c=>SHIFT[c]?HORAS_TURNO:0;
 const horasDe=id=>(week[id]||[]).reduce((s,c)=>s+horas(c),0);
 const diasDe=id=>(week[id]||[]).filter(c=>SHIFT[c]).length;
 const cobertura=(i,c)=>staff.filter(p=>(week[p.id]||[])[i]===c).length;
@@ -486,7 +512,7 @@ function ligarSemana(){
   const key=keyOf(monday),id=espacoId;
   unsubs.esp_semana=onSnapshot(docRef('espacos/'+id+'/semanas/'+key),s=>{
     if(key!==keyOf(monday)||id!==espacoId)return;
-    week=(s.exists()&&s.data().assign)||{};
+    week=s.exists()?lerSemana(s.data()):{};
     weekReady=!s.metadata.fromCache;
     render();
   });
@@ -499,7 +525,7 @@ $('hoje').onclick=()=>{monday=mondayOf(new Date());ligarSemana();};
 async function guardarSemana(){
   if(!canEdit)return;
   if(!weekReady)return aviso('Ainda sem ligação: a alteração não foi guardada.');
-  try{await setDoc(docRef('espacos/'+espacoId+'/semanas/'+keyOf(monday)),{assign:week});}
+  try{await setDoc(docRef('espacos/'+espacoId+'/semanas/'+keyOf(monday)),{v:2,assign:week});}
   catch(e){aviso('Não foi possível guardar. Verifique se pode editar este espaço.');}
 }
 
@@ -516,9 +542,9 @@ $('grid').addEventListener('change',e=>{
 /* ===== escala: cálculos e tabela ===== */
 function alertas(){
   const out=[];
-  for(const i of IDX)for(const c of ['M','T','N']){
-    const falta=Number(rules[c])-cobertura(i,c);
-    if(falta>0)out.push(`${DAYS_FULL[i]}: faltam ${falta} na ${SHIFT[c].nome.toLowerCase()}`);
+  for(const i of IDX)for(const [c,k] of COBERTURA){
+    const falta=Number(rules[k])-cobertura(i,c);
+    if(falta>0)out.push(`${DAYS_FULL[i]}: falta${falta>1?'m':''} ${falta} no turno ${c}`);
   }
   for(const p of staff){
     const h=horasDe(p.id),max=Number(p.horas)||40;
@@ -529,8 +555,8 @@ function alertas(){
     for(let i=0;i<6;i++){
       const a=SHIFT[r[i]],b=SHIFT[r[i+1]];
       if(a&&b){
-        const gap=24+b.ini-a.fim;
-        if(gap<Number(rules.rest))out.push(`${p.nome}: só ${gap} h de descanso entre ${a.nome.toLowerCase()} de ${DAYS[i]} e ${b.nome.toLowerCase()} de ${DAYS[i+1]} (mínimo ${rules.rest} h)`);
+        const gap=1440+b.ini-a.fim;
+        if(gap<Number(rules.rest)*60)out.push(`${p.nome}: só ${duracao(gap)} de descanso entre o turno ${r[i]} de ${DAYS[i]} e o turno ${r[i+1]} de ${DAYS[i+1]} (mínimo ${rules.rest} h)`);
       }
     }
   }
@@ -554,12 +580,12 @@ function renderSemana(){
     const r=week[p.id]||[], h=horasDe(p.id), max=Number(p.horas)||40;
     const cells=IDX.map(i=>{
       const c=r[i]||'';
-      const opts=Object.entries(OPC).map(([k,v])=>`<option value="${k}"${k===c?' selected':''}>${v}</option>`).join('');
-      return `<td class="${c?'c-'+c:''}"><select data-id="${esc(p.id)}" data-i="${i}" aria-label="${esc(p.nome)}, ${DAYS_FULL[i]}"${canEdit?'':' disabled'}>${opts}</select></td>`;
+      const t=INFO[c];
+      return `<td class="cel" style="${estilo(c)}" title="${t?c+' · '+t.nome:''}"><b aria-hidden="true">${c||'—'}</b><small aria-hidden="true">${t?t.curto:''}</small><select data-id="${esc(p.id)}" data-i="${i}" aria-label="${esc(p.nome)}, ${DAYS_FULL[i]}"${canEdit?'':' disabled'}>${opcoes(c)}</select></td>`;
     }).join('');
     return `<tr><th scope="row">${esc(p.nome)}<small>${esc(p.funcao||'')}</small></th>${cells}<td class="horas${h>max?' warn':''}">${h} h<small>máx. ${max} h</small></td></tr>`;
   }).join('');
-  const foot=`<tfoot><tr><th scope="row">Cobertura</th>${IDX.map(i=>`<td>${['M','T','N'].map(c=>{const need=Number(rules[c])||0,have=cobertura(i,c);return `<span class="${have<need?'warn':'ok'}">${c} ${have}/${need}</span>`;}).join('')}</td>`).join('')}<td></td></tr></tfoot>`;
+  const foot=`<tfoot><tr><th scope="row">Cobertura</th>${IDX.map(i=>`<td>${COBERTURA.map(([c,k])=>{const need=Number(rules[k])||0,have=cobertura(i,c);return `<span class="${have<need?'warn':'ok'}"><b>${c}:</b> ${have}/${need}</span>`;}).join('')}</td>`).join('')}<td></td></tr></tfoot>`;
   $('grid').innerHTML=head+`<tbody>${body}</tbody>`+foot;
 }
 
@@ -568,6 +594,8 @@ function renderEquipa(){
     ? staff.map(p=>`<button class="row" data-edit="${esc(p.id)}"><span class="grow"><span class="t">${esc(p.nome)}</span><small>${esc(p.funcao||'Sem função')}</small></span><span class="m">${Number(p.horas)||40} h por semana</span></button>`).join('')
     : '<p class="vazio">Ainda não há pessoas neste espaço.</p>';
 }
+
+$('legenda').innerHTML=[...TURNOS,...AUSENCIAS].map(([c])=>`<li><b style="${estilo(c)}">${c}</b>${INFO[c].nome}</li>`).join('');
 
 function render(){renderSemana();renderEquipa();}
 
@@ -580,7 +608,7 @@ function tabelaTexto(){
   const linhas=[['Pessoa',...IDX.map(i=>DAYS[i]+' '+fmt(addDays(monday,i))),'Horas']];
   for(const p of staff){
     const r=week[p.id]||[];
-    linhas.push([p.nome,...IDX.map(i=>OPC[r[i]||'']),horasDe(p.id)+' h']);
+    linhas.push([p.nome,...IDX.map(i=>r[i]||''),horasDe(p.id)+' h']);
   }
   return linhas.map(l=>l.join('\t')).join('\n');
 }
