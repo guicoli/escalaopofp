@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8">
+<title>Escala da receção</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<style>
+:root{
+  --paper:#f3f6f5;--card:#ffffff;--ink:#132530;--soft:#5a6b73;--line:#d6dfdc;
+  --acc:#0e6b6b;--warn:#b42318;--ok:#17703a;--head:#f8faf9;
+  --m:#cfe7f2;--t:#fde3c7;--n:#d2cff4;--f:#e6ece9;--v:#cdeedb;--a:#f6d1d8;
+  --disp:Overpass,"Trebuchet MS",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--disp);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}
+h1,h2{margin:0;line-height:1.2;text-wrap:balance}
+h1{font-size:20px;font-weight:800}h2{font-size:22px;font-weight:800}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:6px 14px;font-weight:600}
+button:hover{border-color:var(--ink)}
+button:disabled{opacity:.55;cursor:default}
+button.principal{background:var(--acc);border-color:var(--acc);color:#fff}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,textarea,select{min-height:44px;width:100%;border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:6px 10px}
+textarea{min-height:90px}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding-block:14px}
+.espaco{display:flex;gap:8px;align-items:center}
+.espaco select{min-width:200px;width:auto}
+.semana{display:flex;align-items:center;gap:4px;margin-left:auto}
+.semana button{width:44px;padding:0;font-size:22px;line-height:1}
+#wname{min-width:15em;text-align:center}
+nav{display:flex;gap:4px}
+nav a{color:inherit;text-decoration:none;font-weight:600;padding:10px 12px;border-radius:8px}
+nav a[aria-current]{background:var(--ink);color:var(--paper)}
+#sair{font-size:14px}
+
+main{padding-block:12px 90px}
+.acoes{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px;flex-wrap:wrap}
+.aviso-box,.vazio{padding:12px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--soft);margin-bottom:12px}
+
+.alertas details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 14px;margin-bottom:14px}
+summary{cursor:pointer;font-weight:700;padding:6px 0}
+.alertas ul{margin:6px 0 8px;padding-left:20px;font-size:15px}
+.alertas .ok{color:var(--ok);font-weight:600;margin:0 0 10px}
+
+.tabela{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:900px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
+thead th{font-size:15px;background:var(--head)}
+th small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+tbody th{position:sticky;left:0;background:var(--card);text-align:left;min-width:160px;z-index:1}
+tbody th small{font-size:14px}
+td{padding:4px}
+td select{min-width:118px;border:0;border-radius:6px;background:transparent;font:600 14px var(--disp);padding:9px 4px;text-align:center;cursor:pointer;color:var(--ink)}
+td select:disabled{cursor:default;opacity:1}
+td.c-M{background:var(--m)}td.c-T{background:var(--t)}td.c-N{background:var(--n)}
+td.c-F{background:var(--f)}td.c-V{background:var(--v)}td.c-A{background:var(--a)}
+td.horas{font-weight:700;white-space:nowrap;padding:8px 12px}
+td.horas small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+tfoot th{text-align:left;font-weight:700;background:var(--head)}
+tfoot td{font-size:13px;white-space:nowrap;padding:8px 4px}
+tfoot td span{display:inline-block;padding:1px 5px;border-radius:5px;margin:1px}
+tfoot .ok{color:var(--ok)}
+.warn{color:var(--warn);font-weight:700}
+tfoot .warn{background:#fde4e1}
+
+.legenda{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;font-size:14px}
+.legenda span{padding:4px 10px;border-radius:6px;font-weight:600}
+
+.cabeca{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;font-weight:400;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:12px 0}
+.row:hover{background:#eaf0ee}
+.row .grow{flex:1}
+.row .t{display:block;font-weight:700}
+.row small{display:block;color:var(--soft);font-size:14px}
+.row .m{font-weight:600;white-space:nowrap}
+.sec{margin:32px 0 12px}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end}
+.grade label,#fPessoa label,#fLogin label,#fCadastro label,#fAcessos label,#fNovoEsp label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.grade button,#fAcessos button{justify-self:start}
+#semEspaco{max-width:520px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:12px}
+#semEspaco form,#fAcessos,#fLogin,#fCadastro{display:grid;gap:14px}
+
+dialog{border:0;border-radius:16px;padding:0;width:min(480px,calc(100% - 24px));background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:#0007}
+#fPessoa{display:grid;gap:14px;padding:22px}
+.acoes2{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.acoes2 #apagar{margin-right:auto;color:var(--warn)}
+
+#login{max-width:400px;margin:10vh auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px}
+#login h1{margin-bottom:10px}
+#loginErro,#cadErro{color:var(--ink);font-weight:600;margin:0;min-height:1.4em}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:10px;z-index:9;width:max-content;max-width:calc(100% - 32px)}
+
+@media(max-width:700px){
+  .semana{margin-left:0;width:100%;justify-content:center}
+  #wname{min-width:0;font-size:15px}
+  nav{width:100%;justify-content:space-around}
+  .espaco{width:100%}.espaco select{flex:1;min-width:0}
+}
+</style></head>
+<body>
+<div id="toast" role="status" hidden></div>
+
+<section id="login" hidden>
+  <h1>Escala da receção</h1>
+  <form id="fLogin">
+    <label>Email<input id="lEmail" type="email" required autocomplete="username"></label>
+    <label>Palavra-passe<input id="lSenha" type="password" required autocomplete="current-password"></label>
+    <p id="loginErro" role="alert"></p>
+    <button class="principal" type="submit">Entrar</button>
+    <button id="irCadastro" type="button">Primeiro acesso: criar conta</button>
+  </form>
+  <form id="fCadastro" hidden>
+    <p class="vazio">Use um email que consiga abrir. Vamos enviar um link para confirmar.</p>
+    <label>Email<input id="cEmail" type="email" required autocomplete="username"></label>
+    <label>Criar palavra-passe (mínimo 6 caracteres)<input id="cSenha" type="password" required minlength="6" autocomplete="new-password"></label>
+    <p id="cadErro" role="alert"></p>
+    <button class="principal" type="submit">Criar conta</button>
+    <button id="irEntrar" type="button">Já tenho conta</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+<header class="wrap top">
+  <h1>Escala da receção</h1>
+  <div class="espaco">
+    <select id="espaco" aria-label="Espaço"></select>
+    <button id="novoEsp">Novo espaço</button>
+  </div>
+  <div class="semana">
+    <button id="prev" aria-label="Semana anterior">‹</button>
+    <b id="wname" aria-live="polite"></b>
+    <button id="next" aria-label="Semana seguinte">›</button>
+    <button id="hoje">Esta semana</button>
+  </div>
+  <nav aria-label="Principal"><a href="#escala">Escala</a><a href="#equipa">Equipa</a><a href="#acessos" id="navAcessos" hidden>Acessos</a></nav>
+  <button id="sair">Sair</button>
+</header>
+
+<main class="wrap">
+  <section id="semEspaco" hidden>
+    <h2>Criar um espaço</h2>
+    <p class="vazio" style="margin:10px 0 14px">Um espaço é um horário separado, com as suas pessoas e as suas regras. Quem criar o espaço decide quem pode editar e quem só vê.</p>
+    <form id="fNovoEsp">
+      <label>Nome do espaço<input id="eNome" required placeholder="Ex.: Hotel Atlântico – Receção" autocomplete="off"></label>
+      <button class="principal" type="submit">Criar espaço</button>
+    </form>
+  </section>
+
+  <section id="v-escala">
+    <p id="vazioEsp" class="vazio" hidden>Escolha um espaço no topo, ou crie um novo.</p>
+    <div class="acoes"><button id="copiar">Copiar tabela</button></div>
+    <p id="modo" class="vazio" hidden>Modo de consulta: só quem editar o espaço pode alterar a escala.</p>
+    <div id="alertas" class="alertas"></div>
+    <p id="vazio" class="vazio" hidden>Ainda não há pessoas neste espaço. Adicione-as na aba Equipa.</p>
+    <div class="tabela"><table id="grid"></table></div>
+    <p class="legenda">
+      <span class="c-M">Manhã 07–15</span>
+      <span class="c-T">Tarde 15–23</span>
+      <span class="c-N">Noite 23–07</span>
+      <span class="c-F">Folga</span>
+      <span class="c-V">Férias</span>
+      <span class="c-A">Baixa</span>
+    </p>
+  </section>
+
+  <section id="v-equipa" hidden>
+    <div class="cabeca"><h2>Equipa</h2><button id="novaPessoa" class="principal">Adicionar pessoa</button></div>
+    <div id="lista"></div>
+
+    <h2 class="sec">Regras da escala</h2>
+    <form id="fRegras" class="grade">
+      <label>Pessoas na manhã (por dia)<input id="rM" type="number" min="0" value="2"></label>
+      <label>Pessoas na tarde (por dia)<input id="rT" type="number" min="0" value="2"></label>
+      <label>Pessoas na noite (por dia)<input id="rN" type="number" min="0" value="1"></label>
+      <label>Descanso mínimo entre turnos (h)<input id="rRest" type="number" min="0" value="11"></label>
+      <label>Máximo de dias de trabalho por semana<input id="rDias" type="number" min="0" max="7" value="5"></label>
+      <button class="principal" type="submit">Guardar regras</button>
+    </form>
+  </section>
+
+  <section id="v-acessos" hidden>
+    <h2>Acessos ao espaço</h2>
+    <p class="vazio" style="margin:10px 0 14px">Só quem criou o espaço pode alterar esta página. Escreva os emails separados por vírgula. Quem está em <b>Pode editar</b> altera a escala. Quem está em <b>Pode ver</b> só consulta. Quem ainda não tem conta pode criá-la com esse email e passa a ver o espaço.</p>
+    <form id="fAcessos">
+      <label>Nome do espaço<input id="aNome" required></label>
+      <label>Pode editar (emails)<textarea id="aEditores" placeholder="chefe@exemplo.com, subchefe@exemplo.com"></textarea></label>
+      <label>Pode ver (emails)<textarea id="aLeitores" placeholder="colega1@exemplo.com, colega2@exemplo.com"></textarea></label>
+      <button class="principal" type="submit">Guardar acessos</button>
+    </form>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <form id="fPessoa">
+    <h2 id="dlgTitulo"></h2>
+    <label>Nome<input id="sNome" required autocomplete="off"></label>
+    <label>Função<input id="sFuncao" placeholder="Ex.: Rececionista, Chefe de receção" autocomplete="off"></label>
+    <label>Máximo de horas por semana<input id="sHoras" type="number" min="0" value="40"></label>
+    <div class="acoes2">
+      <button id="apagar" type="button" hidden>Remover pessoa</button>
+      <button id="cancelar" type="button">Cancelar</button>
+      <button class="principal" type="submit">Guardar</button>
+    </div>
+  </form>
+</dialog>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,collection,setDoc,deleteDoc,onSnapshot,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ===== CONFIGURAÇÃO DO FIREBASE (ver LEIA-ME.md) ===== */
+const firebaseConfig={
+  apiKey:"AIzaSyBy-s1ejtZ_su7BJ02E0vezNBosXM9owNo",
+  authDomain:"escala-opofp.firebaseapp.com",
+  projectId:"escala-opofp",
+  appId:"1:180761127515:web:e06591f41f46a1acb26d7e"
+};
+const CONFIG_OK=firebaseConfig.apiKey!=="COLE_AQUI";
+
+const DAYS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const DAYS_FULL=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
+const IDX=[0,1,2,3,4,5,6];
+const SHIFT={M:{nome:'Manhã',ini:7,fim:15},T:{nome:'Tarde',ini:15,fim:23},N:{nome:'Noite',ini:23,fim:31}};
+const OPC={'':'—',M:'Manhã 07–15',T:'Tarde 15–23',N:'Noite 23–07',F:'Folga',V:'Férias',A:'Baixa'};
+const DEF={M:2,T:2,N:1,rest:11,dias:5};
+
+let auth=null, fs=null, user=null, criando=false;
+let espacos={}, espacoId=null, ligado=null, pendente=null, dono=false, canEdit=false;
+let staff=[], rules={...DEF}, week={}, weekReady=false, monday=mondayOf(new Date());
+const unsubs={};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function mondayOf(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function keyOf(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+const fmt=(d,o)=>d.toLocaleDateString('pt-PT',o||{day:'numeric',month:'short'});
+const horas=c=>SHIFT[c]?SHIFT[c].fim-SHIFT[c].ini:0;
+const horasDe=id=>(week[id]||[]).reduce((s,c)=>s+horas(c),0);
+const diasDe=id=>(week[id]||[]).filter(c=>SHIFT[c]).length;
+const cobertura=(i,c)=>staff.filter(p=>(week[p.id]||[])[i]===c).length;
+
+function aviso(msg){
+  const t=$('toast');t.textContent=msg;t.hidden=false;
+  clearTimeout(aviso.t);aviso.t=setTimeout(()=>t.hidden=true,3800);
+}
+function msgLogin(t){$('loginErro').textContent=t;$('cadErro').textContent=t;}
+function parar(k){if(unsubs[k]){unsubs[k]();delete unsubs[k];}}
+function pararTudo(){Object.keys(unsubs).forEach(parar);}
+const docRef=p=>doc(fs,p);
+const colRef=p=>collection(fs,p);
+
+/* ===== sessão ===== */
+function iniciarFirebase(){
+  if(!CONFIG_OK){msgLogin('Falta configurar o Firebase neste ficheiro (ver LEIA-ME.md).');return false;}
+  const app=initializeApp(firebaseConfig);
+  auth=getAuth(app);fs=getFirestore(app);
+  return true;
+}
+function mostrarCadastro(on){
+  $('fLogin').hidden=on;$('fCadastro').hidden=!on;msgLogin('');
+}
+$('irCadastro').onclick=()=>mostrarCadastro(true);
+$('irEntrar').onclick=()=>mostrarCadastro(false);
+
+$('fLogin').addEventListener('submit',async e=>{
+  e.preventDefault();msgLogin('');
+  try{
+    await signInWithEmailAndPassword(auth,$('lEmail').value.trim(),$('lSenha').value);
+    $('lSenha').value='';
+  }catch(err){msgLogin('Email ou palavra-passe incorretos.');}
+});
+
+$('fCadastro').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const email=$('cEmail').value.trim(),senha=$('cSenha').value;
+  if(senha.length<6)return msgLogin('A palavra-passe deve ter pelo menos 6 caracteres.');
+  criando=true;
+  try{
+    const cred=await createUserWithEmailAndPassword(auth,email,senha);
+    await sendEmailVerification(cred.user);
+    await signOut(auth);
+    criando=false;
+    $('fCadastro').reset();
+    mostrarCadastro(false);
+    msgLogin('Enviámos um email de confirmação. Confirme e depois entre.');
+  }catch(err){
+    criando=false;
+    msgLogin(err.code==='auth/email-already-in-use'
+      ?'Este email já tem conta. Entre com a palavra-passe.'
+      :'Não foi possível criar a conta. Verifique o email e tente de novo.');
+  }
+});
+
+$('sair').onclick=()=>signOut(auth);
+
+function arrancarAuth(){
+  onAuthStateChanged(auth,u=>{
+    if(criando)return;
+    if(u&&!u.emailVerified){
+      msgLogin('Confirme o email que enviámos e depois entre.');
+      signOut(auth);return;
+    }
+    if(u){
+      user=u;
+      $('login').hidden=true;$('app').hidden=false;
+      iniciarEspacos();
+    }else{
+      user=null;pararTudo();espacos={};espacoId=null;ligado=null;
+      $('app').hidden=true;$('login').hidden=false;
+    }
+  });
+}
+
+/* ===== espaços ===== */
+function iniciarEspacos(){
+  pararTudo();
+  const mail=user.email.toLowerCase();
+  const partes={};
+  const juntar=()=>{
+    espacos={};
+    Object.values(partes).forEach(o=>Object.assign(espacos,o));
+    escolherEspaco();
+  };
+  [
+    ['leitor',where('leitores','array-contains',mail)],
+    ['editor',where('editores','array-contains',mail)],
+    ['dono',where('dono','==',user.uid)]
+  ].forEach(([k,w])=>{
+    unsubs['esp_'+k]=onSnapshot(query(colRef('espacos'),w),s=>{
+      partes[k]=Object.fromEntries(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));
+      juntar();
+    });
+  });
+}
+
+function escolherEspaco(){
+  const lista=Object.values(espacos).sort((a,b)=>String(a.nome).localeCompare(b.nome,'pt'));
+  if(pendente&&espacos[pendente]){espacoId=pendente;pendente=null;}
+  if(!espacos[espacoId])espacoId=lista[0]?.id||null;
+  $('espaco').innerHTML=lista.map(e=>`<option value="${esc(e.id)}"${e.id===espacoId?' selected':''}>${esc(e.nome)}</option>`).join('')
+    || '<option>Sem espaços</option>';
+  $('espaco').disabled=!lista.length;
+  if(!lista.length)$('semEspaco').hidden=false;
+  if(espacoId!==ligado)ligarEspaco(espacoId);
+  else atualizarPermissoes();
+}
+
+$('espaco').addEventListener('change',()=>{espacoId=$('espaco').value;ligarEspaco(espacoId);});
+
+function ligarEspaco(id){
+  ['esp_staff','esp_regras','esp_semana'].forEach(parar);
+  ligado=id;espacoId=id;
+  staff=[];week={};weekReady=false;rules={...DEF};
+  if(!id||!espacos[id]){atualizarPermissoes();return;}
+  const base='espacos/'+id;
+  unsubs.esp_staff=onSnapshot(colRef(base+'/staff'),s=>{
+    staff=s.docs.map(d=>({...d.data(),id:d.data().id||d.id}))
+      .sort((a,b)=>String(a.nome).localeCompare(b.nome,'pt'));
+    render();
+  });
+  unsubs.esp_regras=onSnapshot(docRef(base+'/config/regras'),s=>{
+    rules=s.exists()?{...DEF,...s.data()}:{...DEF};
+    preencherRegras();render();
+  });
+  ligarSemana();
+  atualizarPermissoes();
+}
+
+function atualizarPermissoes(){
+  const e=espacos[espacoId];
+  const mail=user?user.email.toLowerCase():'';
+  dono=!!e&&e.dono===user.uid;
+  canEdit=!!e&&(dono||(e.editores||[]).includes(mail));
+  $('novaPessoa').hidden=!canEdit;
+  $('modo').hidden=canEdit||!e;
+  $('vazioEsp').hidden=!!e;
+  $('v-escala').querySelector('.acoes').hidden=!e;
+  $('navAcessos').hidden=!dono;
+  document.querySelectorAll('#fRegras input,#fRegras button').forEach(el=>el.disabled=!canEdit);
+  if(dono){
+    if(document.activeElement!==$('aNome'))$('aNome').value=e.nome||'';
+    if(document.activeElement!==$('aEditores'))$('aEditores').value=(e.editores||[]).join(', ');
+    if(document.activeElement!==$('aLeitores'))$('aLeitores').value=(e.leitores||[]).join(', ');
+  }
+  if(location.hash==='#acessos'&&!dono)location.hash='#escala';
+  vista();
+  render();
+}
+
+function vista(){
+  const v=['escala','equipa','acessos'].includes(location.hash.slice(1))?location.hash.slice(1):'escala';
+  $('v-escala').hidden=v!=='escala';
+  $('v-equipa').hidden=v!=='equipa';
+  $('v-acessos').hidden=v!=='acessos';
+  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
+}
+addEventListener('hashchange',()=>{atualizarPermissoes();});
+
+$('novoEsp').onclick=()=>{$('semEspaco').hidden=!$('semEspaco').hidden;};
+
+$('fNovoEsp').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const nome=$('eNome').value.trim();if(!nome)return;
+  const ref=doc(colRef('espacos'));
+  pendente=ref.id;
+  try{
+    await setDoc(ref,{nome,dono:user.uid,editores:[],leitores:[]});
+    $('eNome').value='';
+    $('semEspaco').hidden=true;
+    aviso('Espaço criado.');
+  }catch(err){pendente=null;aviso('Não foi possível criar o espaço.');}
+});
+
+$('fAcessos').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!dono)return;
+  const lista=t=>t.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);
+  try{
+    await setDoc(docRef('espacos/'+espacoId),{
+      nome:$('aNome').value.trim(),
+      editores:lista($('aEditores').value),
+      leitores:lista($('aLeitores').value)
+    },{merge:true});
+    aviso('Acessos guardados.');
+  }catch(err){aviso('Não foi possível guardar os acessos.');}
+});
+
+/* ===== semana ===== */
+function ligarSemana(){
+  parar('esp_semana');
+  week={};weekReady=false;render();
+  if(!espacoId)return;
+  const key=keyOf(monday),id=espacoId;
+  unsubs.esp_semana=onSnapshot(docRef('espacos/'+id+'/semanas/'+key),s=>{
+    if(key!==keyOf(monday)||id!==espacoId)return;
+    week=(s.exists()&&s.data().assign)||{};
+    weekReady=!s.metadata.fromCache;
+    render();
+  });
+}
+function mudarSemana(n){monday=addDays(monday,7*n);ligarSemana();}
+$('prev').onclick=()=>mudarSemana(-1);
+$('next').onclick=()=>mudarSemana(1);
+$('hoje').onclick=()=>{monday=mondayOf(new Date());ligarSemana();};
+
+async function guardarSemana(){
+  if(!canEdit)return;
+  if(!weekReady)return aviso('Ainda sem ligação: a alteração não foi guardada.');
+  try{await setDoc(docRef('espacos/'+espacoId+'/semanas/'+keyOf(monday)),{assign:week});}
+  catch(e){aviso('Não foi possível guardar. Verifique se pode editar este espaço.');}
+}
+
+$('grid').addEventListener('change',e=>{
+  const s=e.target;if(s.tagName!=='SELECT'||!canEdit)return;
+  const id=s.dataset.id,i=+s.dataset.i;
+  const r=(week[id]||[]).slice();while(r.length<7)r.push('');
+  r[i]=s.value;
+  week={...week,[id]:r};
+  render();
+  guardarSemana();
+});
+
+/* ===== escala: cálculos e tabela ===== */
+function alertas(){
+  const out=[];
+  for(const i of IDX)for(const c of ['M','T','N']){
+    const falta=Number(rules[c])-cobertura(i,c);
+    if(falta>0)out.push(`${DAYS_FULL[i]}: faltam ${falta} na ${SHIFT[c].nome.toLowerCase()}`);
+  }
+  for(const p of staff){
+    const h=horasDe(p.id),max=Number(p.horas)||40;
+    if(h>max)out.push(`${p.nome}: ${h} h (máximo ${max} h)`);
+    const d=diasDe(p.id);
+    if(d>Number(rules.dias))out.push(`${p.nome}: ${d} dias de trabalho (máximo ${rules.dias})`);
+    const r=week[p.id]||[];
+    for(let i=0;i<6;i++){
+      const a=SHIFT[r[i]],b=SHIFT[r[i+1]];
+      if(a&&b){
+        const gap=24+b.ini-a.fim;
+        if(gap<Number(rules.rest))out.push(`${p.nome}: só ${gap} h de descanso entre ${a.nome.toLowerCase()} de ${DAYS[i]} e ${b.nome.toLowerCase()} de ${DAYS[i+1]} (mínimo ${rules.rest} h)`);
+      }
+    }
+  }
+  return out;
+}
+
+function renderSemana(){
+  const sun=addDays(monday,6);
+  $('wname').textContent=`${fmt(monday)} – ${fmt(sun,{day:'numeric',month:'short',year:'numeric'})}`;
+  if(!espacoId){$('alertas').innerHTML='';$('grid').hidden=true;$('vazio').hidden=true;return;}
+  $('vazio').hidden=staff.length>0;
+  $('grid').hidden=staff.length===0;
+
+  const av=alertas();
+  $('alertas').innerHTML = av.length
+    ? `<details${av.length<=6?' open':''}><summary>${av.length} ${av.length===1?'aviso':'avisos'} nesta semana</summary><ul>${av.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></details>`
+    : (staff.length?'<p class="ok">Sem avisos nesta semana.</p>':'');
+
+  const head=`<thead><tr><th scope="col">Pessoa</th>${IDX.map(i=>`<th scope="col">${DAYS[i]}<small>${fmt(addDays(monday,i))}</small></th>`).join('')}<th scope="col">Horas</th></tr></thead>`;
+  const body=staff.map(p=>{
+    const r=week[p.id]||[], h=horasDe(p.id), max=Number(p.horas)||40;
+    const cells=IDX.map(i=>{
+      const c=r[i]||'';
+      const opts=Object.entries(OPC).map(([k,v])=>`<option value="${k}"${k===c?' selected':''}>${v}</option>`).join('');
+      return `<td class="${c?'c-'+c:''}"><select data-id="${esc(p.id)}" data-i="${i}" aria-label="${esc(p.nome)}, ${DAYS_FULL[i]}"${canEdit?'':' disabled'}>${opts}</select></td>`;
+    }).join('');
+    return `<tr><th scope="row">${esc(p.nome)}<small>${esc(p.funcao||'')}</small></th>${cells}<td class="horas${h>max?' warn':''}">${h} h<small>máx. ${max} h</small></td></tr>`;
+  }).join('');
+  const foot=`<tfoot><tr><th scope="row">Cobertura</th>${IDX.map(i=>`<td>${['M','T','N'].map(c=>{const need=Number(rules[c])||0,have=cobertura(i,c);return `<span class="${have<need?'warn':'ok'}">${c} ${have}/${need}</span>`;}).join('')}</td>`).join('')}<td></td></tr></tfoot>`;
+  $('grid').innerHTML=head+`<tbody>${body}</tbody>`+foot;
+}
+
+function renderEquipa(){
+  $('lista').innerHTML = staff.length
+    ? staff.map(p=>`<button class="row" data-edit="${esc(p.id)}"><span class="grow"><span class="t">${esc(p.nome)}</span><small>${esc(p.funcao||'Sem função')}</small></span><span class="m">${Number(p.horas)||40} h por semana</span></button>`).join('')
+    : '<p class="vazio">Ainda não há pessoas neste espaço.</p>';
+}
+
+function render(){renderSemana();renderEquipa();}
+
+function preencherRegras(){
+  $('rM').value=rules.M;$('rT').value=rules.T;$('rN').value=rules.N;
+  $('rRest').value=rules.rest;$('rDias').value=rules.dias;
+}
+
+function tabelaTexto(){
+  const linhas=[['Pessoa',...IDX.map(i=>DAYS[i]+' '+fmt(addDays(monday,i))),'Horas']];
+  for(const p of staff){
+    const r=week[p.id]||[];
+    linhas.push([p.nome,...IDX.map(i=>OPC[r[i]||'']),horasDe(p.id)+' h']);
+  }
+  return linhas.map(l=>l.join('\t')).join('\n');
+}
+$('copiar').onclick=async()=>{
+  try{await navigator.clipboard.writeText(tabelaTexto());aviso('Tabela copiada. Cole no Excel ou no Google Sheets.');}
+  catch(e){aviso('Não foi possível copiar neste navegador.');}
+};
+
+/* ===== pessoas e regras ===== */
+let apagarOk=false;
+function abrirPessoa(p){
+  const f=$('fPessoa');f.reset();f.dataset.id=p?p.id:'';
+  $('sNome').value=p?p.nome:'';
+  $('sFuncao').value=p?(p.funcao||''):'';
+  $('sHoras').value=p?(Number(p.horas)||40):40;
+  $('dlgTitulo').textContent=p?'Editar pessoa':'Nova pessoa';
+  $('apagar').hidden=!p;apagarOk=false;$('apagar').textContent='Remover pessoa';
+  $('dlg').showModal();$('sNome').focus();
+}
+$('novaPessoa').onclick=()=>{if(canEdit)abrirPessoa(null);};
+$('lista').addEventListener('click',e=>{
+  const b=e.target.closest('[data-edit]');if(!b||!canEdit)return;
+  abrirPessoa(staff.find(p=>p.id===b.dataset.edit));
+});
+$('cancelar').onclick=()=>$('dlg').close();
+
+$('fPessoa').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!canEdit)return;
+  const nome=$('sNome').value.trim();if(!nome)return;
+  const id=$('fPessoa').dataset.id||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  const dados={id,nome,funcao:$('sFuncao').value.trim(),horas:Number($('sHoras').value)||40};
+  try{await setDoc(docRef('espacos/'+espacoId+'/staff/'+id),dados);$('dlg').close();}
+  catch(err){aviso('Não foi possível guardar. Verifique se pode editar este espaço.');}
+});
+
+$('apagar').addEventListener('click',async()=>{
+  const id=$('fPessoa').dataset.id;if(!id||!canEdit)return;
+  if(!apagarOk){apagarOk=true;$('apagar').textContent='Clique de novo para remover';return;}
+  try{await deleteDoc(docRef('espacos/'+espacoId+'/staff/'+id));}
+  catch(err){aviso('Não foi possível remover.');return;}
+  apagarOk=false;$('dlg').close();
+});
+
+$('fRegras').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!canEdit)return;
+  const r={M:+$('rM').value||0,T:+$('rT').value||0,N:+$('rN').value||0,rest:+$('rRest').value||0,dias:+$('rDias').value||0};
+  try{await setDoc(docRef('espacos/'+espacoId+'/config/regras'),r);aviso('Regras guardadas.');}
+  catch(err){aviso('Não foi possível guardar as regras.');}
+});
+
+if(!iniciarFirebase()){$('login').hidden=false;}
+else arrancarAuth();
+render();
+</script>
+</body></html>
