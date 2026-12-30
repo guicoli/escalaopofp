@@ -4,11 +4,48 @@
             fixo = já decidido (pedido, marcação à mão ou dia fora do mês; '' = fora do mês e por preencher)
             so   = turnos permitidos nesse dia, quando um pedido os altera
    grupos:  {out:[códigos], in:[códigos]} turnos que contam para os check-outs e para os check-ins
-   turnos:  {código:{ini,fim}} em minutos; descanso em minutos */
+   balcao:  [códigos] que garantem a receção durante as pausas dos colegas
+   turnos:  {código:{ini,fim,pausa}} em minutos; descanso em minutos */
 export const MAX_SEGUIDOS=6;
 const COBRE=['1','2','3'];
 
-export function gerarMes({dias,pessoas,turnos,grupos={},descanso,semente=1,passos=400000,limiteMs=5000}){
+/* Marca a pausa de cada pessoa da receção num dia. Parte da hora sugerida e desencontra-as
+   (até 1 hora antes ou depois) para ficar sempre alguém ao balcão.
+   codigos: turnos do dia; turnos[c].pausa = {ini,dur} ou null; balcao = turnos que contam como receção.
+   Devolve pausas (minutos, pela ordem de codigos) e vazias (pausas em que ninguém fica ao balcão). */
+export function planearPausas(codigos,turnos,balcao){
+  const l=codigos.map(c=>({c,t:turnos[c]})),ini=l.map(x=>x.t?.pausa?x.t.pausa.ini:null);
+  const mexe=l.map((x,i)=>balcao.includes(x.c)&&x.t?.pausa?i:-1).filter(i=>i>=0);
+  const gente=l.map((x,i)=>balcao.includes(x.c)&&x.t?i:-1).filter(i=>i>=0);
+  const emPausa=(i,m)=>ini[i]!==null&&m>=ini[i]&&m<ini[i]+l[i].t.pausa.dur;
+  const vazia=i=>{
+    for(let m=ini[i];m<ini[i]+l[i].t.pausa.dur;m+=15)
+      if(!gente.some(j=>j!==i&&l[j].t.ini<=m&&m<l[j].t.fim&&!emPausa(j,m)))return true;
+    return false;
+  };
+  const custo=()=>{
+    let c=0;
+    for(const i of mexe){
+      c+=Math.abs(ini[i]-l[i].t.pausa.ini)/30+(vazia(i)?100:0);
+      for(const j of mexe)if(j>i&&ini[i]<ini[j]+l[j].t.pausa.dur&&ini[j]<ini[i]+l[i].t.pausa.dur)c+=3;
+    }
+    return c;
+  };
+  let melhor=custo();
+  for(let volta=0;volta<3;volta++)for(const i of mexe){
+    let fica=ini[i];const t=l[i].t;
+    for(const d of [0,30,-30,60,-60]){
+      const x=t.pausa.ini+d;
+      if(x<t.ini+150||x+t.pausa.dur>t.fim-60)continue;
+      ini[i]=x;const c=custo();
+      if(c<melhor){melhor=c;fica=x;}
+    }
+    ini[i]=fica;
+  }
+  return {pausas:ini,vazias:mexe.filter(vazia).length};
+}
+
+export function gerarMes({dias,pessoas,turnos,grupos={},balcao=[],descanso,semente=1,passos=400000,limiteMs=5000}){
   let s=(semente*2654435761)>>>0||1;
   const rnd=()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};
   const int=n=>Math.floor(rnd()*n);
@@ -63,10 +100,17 @@ export function gerarMes({dias,pessoas,turnos,grupos={},descanso,semente=1,passo
     if(pessoas[k].pode.some(x=>x!=='3'))c+=2*noites*noites;
     return [duro,c];
   };
+  const memo=new Map();
+  const pausasVazias=n=>{
+    const cs=Object.keys(n).filter(c=>balcao.includes(c)).sort(),k=cs.map(c=>c+':'+n[c]).join();
+    if(!memo.has(k))memo.set(k,planearPausas(cs.flatMap(c=>Array(n[c]).fill(c)),turnos,balcao).vazias);
+    return memo.get(k);
+  };
+  const conta1=i=>{const n={};for(const l of g)if(trab(l[i]))n[l[i]]=(n[l[i]]||0)+1;return n;};
   const custoDia=i=>{
     if(!dias[i].noMes)return 0;
-    const n={};for(const l of g)if(trab(l[i]))n[l[i]]=(n[l[i]]||0)+1;
-    let c=0;
+    const n=conta1(i);
+    let c=400*pausasVazias(n);
     for(const t of COBRE){
       const tem=n[t]||0,q=dias[i].precisa[t]||0;
       if(tem<q)c+=(t==='3'?1500:1000)*(q-tem);
@@ -128,6 +172,10 @@ export function gerarMes({dias,pessoas,turnos,grupos={},descanso,semente=1,passo
   if(d.noMes)for(const m in grupos){
     const tem=copia.filter(l=>grupos[m].includes(l[i])).length,q=d.precisa[m]||0;
     if(tem<q)faltas.push({dia:i,turno:m,faltam:q-tem});
+  }
+  if(d.noMes){
+    const n={};for(const l of copia)if(trab(l[i]))n[l[i]]=(n[l[i]]||0)+1;
+    const v=pausasVazias(n);if(v)faltas.push({dia:i,turno:'pausa',faltam:v});
   }});
   pessoas.forEach((p,k)=>{
     let n=0;diasDaSemana.forEach((ds,w)=>{n+=Math.max(0,alvo[k][w]-ds.filter(i=>dias[i].noMes&&trab(copia[k][i])).length);});
