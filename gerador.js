@@ -45,7 +45,7 @@ export function planearPausas(codigos,turnos,balcao){
   return {pausas:ini,vazias:mexe.filter(vazia).length};
 }
 
-export function gerarMes({dias,pessoas,turnos,grupos={},balcao=[],descanso,semente=1,passos=400000,limiteMs=5000}){
+export function gerarMes({dias,pessoas,turnos,grupos={},balcao=[],descanso,semente=1,passos=800000,limiteMs=5000}){
   let s=(semente*2654435761)>>>0||1;
   const rnd=()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};
   const int=n=>Math.floor(rnd()*n);
@@ -77,21 +77,22 @@ export function gerarMes({dias,pessoas,turnos,grupos={},balcao=[],descanso,semen
         if(seg>MAX_SEGUIDOS)duro++;else if(seg>5)c+=60;
         if(i&&trab(l[i-1])){
           if(1440+turnos[x].ini-turnos[l[i-1]].fim<descanso)duro++;
-          if(l[i-1]!==x)c+=15;
+          if(l[i-1]!==x)c+=60; // o mesmo turno até à folga seguinte
         }
         if(dias[i].noMes){
           if(dias[i].fds)fds++;
           if(x==='3')noites++;
-          if(i&&i<D-1&&!trab(l[i-1])&&!trab(l[i+1]))c+=30;
+          if(i&&i<D-1&&!trab(l[i-1])&&!trab(l[i+1]))c+=90;
+          else if(i>1&&i<D-1&&trab(l[i-1])&&!trab(l[i-2])&&!trab(l[i+1]))c+=25;
         }
       }else{
         seg=0;
-        if(dias[i].noMes&&i&&i<D-1&&trab(l[i-1])&&trab(l[i+1]))c+=40;
+        if(dias[i].noMes&&i&&i<D-1&&trab(l[i-1])&&trab(l[i+1]))c+=90; // folgas aos pares
       }
     }
     diasDaSemana.forEach((ds,w)=>{
       let n=0;for(const i of ds)if(dias[i].noMes&&trab(l[i]))n++;
-      if(n>alvo[k][w])duro+=n-alvo[k][w];else c+=120*(alvo[k][w]-n);
+      if(n>alvo[k][w])duro+=n-alvo[k][w];else c+=220*(alvo[k][w]-n);
     });
     let livreFds=false;
     for(let i=0;i<D-1;i++)if(dias[i].fds&&dias[i+1].fds&&dias[i].noMes&&!trab(l[i])&&!trab(l[i+1]))livreFds=true;
@@ -145,6 +146,17 @@ export function gerarMes({dias,pessoas,turnos,grupos={},balcao=[],descanso,semen
       const k2=int(pessoas.length);
       if(k2===k||!livre[k2][i])continue;
       m.push([k,i,g[k2][i]],[k2,i,g[k][i]]);
+    }else if(tipo<.9){ // mudar o turno de um bloco inteiro
+      if(!trab(g[k][i]))continue;
+      const c=qualquer(k,i);let a=i,z=i;
+      while(a>0&&trab(g[k][a-1])&&livre[k][a-1])a--;
+      while(z<D-1&&trab(g[k][z+1])&&livre[k][z+1])z++;
+      if(c==='F')continue;
+      for(let j=a;j<=z;j++)m.push([k,j,c]);
+    }else if(tipo<.95){ // trocar vários dias com um colega
+      const k2=int(pessoas.length),f=2+int(6);
+      if(k2===k)continue;
+      for(let j=i;j<Math.min(D,i+f);j++)if(livre[k][j]&&livre[k2][j])m.push([k,j,g[k2][j]],[k2,j,g[k][j]]);
     }else{ // bloco de dias iguais
       const c=qualquer(k,i),f=2+int(4);
       for(let j=i;j<Math.min(D,i+f);j++)if(livre[k][j])m.push([k,j,c]);
