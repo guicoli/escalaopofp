@@ -248,7 +248,7 @@ body:has(#login:not([hidden])){background:var(--marca)}
 
   <section id="v-pedidos" hidden>
     <h2>Pedidos da equipa</h2>
-    <p class="ajuda">Registe aqui as folgas, férias e limitações de cada pessoa. O horário gerado respeita sempre estes pedidos.</p>
+    <p class="ajuda">Registe aqui as folgas, férias, limitações e exceções de cada pessoa. Exemplo de exceção: quem folga sempre ao sábado vai trabalhar num sábado. O horário gerado respeita sempre estes pedidos.</p>
     <form id="fPedido" class="grade">
       <label>Pessoa<select id="pPessoa" required></select></label>
       <label>Pedido<select id="pTipo" required></select></label>
@@ -261,11 +261,7 @@ body:has(#login:not([hidden])){background:var(--marca)}
 
   <section id="v-previsao" hidden>
     <h2 id="prTitulo"></h2>
-    <p class="ajuda">Escreva os check-outs e check-ins previstos. Os dias com mais movimento recebem mais pessoas: para os check-outs contam os turnos 1, 4 e 5; para os check-ins, os turnos 2, 5, 6 e 6*. Também pode copiar as colunas do Excel e colar na primeira célula.</p>
-    <div class="grade" style="max-width:640px;margin-bottom:16px">
-      <label>Check-outs que uma pessoa atende (até às 12h)<input id="prCout" type="number" min="1"></label>
-      <label>Check-ins que uma pessoa atende (a partir das 15h)<input id="prCin" type="number" min="1"></label>
-    </div>
+    <p class="ajuda">Escreva os check-outs e check-ins previstos. Cada turno tem sempre o mínimo de pessoas definido na aba Equipa; quando há gente a mais, vai para os dias com mais movimento. Também pode copiar as colunas do Excel e colar na primeira célula.</p>
     <div class="tabela prev-caixa"><table id="gridPrev" class="prev"></table></div>
   </section>
 
@@ -337,7 +333,7 @@ const TURNOS=[
   ['4','08:00','16:30','#c6dfb6','13:00','13:30'],['5','09:00','17:30','#fee59d','13:30','14:00'],['6','11:00','19:30','#fdbf2d','14:00','14:30'],
   ['6*','12:00','20:30','#fdbf2d','15:00','15:30'],['N','09:00','18:00','#6f359e','13:30','14:30'],['E','10:00','18:30','#6f359e','13:00','13:30'],
   ['E*','10:30','19:00','#6f359e','13:30','14:00'],['GS','09:30','18:00','#fecccd','13:00','13:30'],['DM','09:00','18:00','#fee59d','13:30','14:30'],
-  ['4N','08:00','17:00','#2e75b6','13:00','14:00'] // o 4 da segunda folha, da equipa que faz o turno N
+  ['4R','08:00','17:00','#2e75b6','13:00','14:00'] // o 4 da segunda folha, da equipa que faz o turno N
 ];
 const AUSENCIAS=[
   ['F','Folga','#bfbfbf'],['F*','Folga extra','#bfbfbf'],['FE','Férias','#e58981'],['FD','Feriado Gozado','#fd9a9b'],
@@ -352,12 +348,12 @@ for(const [c,a,b,cor,pa,pb] of TURNOS){
   INFO[c]={pausa:pa?pa+' – '+pb:'',nome:a+' – '+b,curto:a+'–'+b,cor};
 }
 for(const [c,nome,cor] of AUSENCIAS)INFO[c]={nome,curto:'',cor};
-const estilo=c=>INFO[c]?`background:${INFO[c].cor};color:${['3','N','E','E*','4N'].includes(c)?'#fff':'var(--ink)'}`:'';
+const estilo=c=>INFO[c]?`background:${INFO[c].cor};color:${['3','N','E','E*','4R'].includes(c)?'#fff':'var(--ink)'}`:'';
 const COBERTURA=[['1','M'],['2','T'],['3','N']]; // turno e campo onde o mínimo está guardado nas regras
 const ANTIGOS={M:'1',T:'2',N:'3',F:'F',V:'FE',A:'BX'}; // códigos das semanas gravadas antes desta legenda
 const lerSemana=d=>{
   const w=d.assign||{};
-  if(d.v===2)return w;
+  if(d.v===2)return Object.fromEntries(Object.entries(w).map(([id,r])=>[id,r.map(c=>c==='4N'?'4R':c)])); // 4R chamou-se 4N
   return Object.fromEntries(Object.entries(w).map(([id,r])=>[id,r.map(c=>ANTIGOS[c]||'')]));
 };
 const opcoes=atual=>{
@@ -655,10 +651,6 @@ function alertas(){
     const falta=precisa(keyOf(addDays(monday,i)))[c]-cobertura(i,c);
     if(falta>0)out.push(`${DAYS_FULL[i]}: falta${falta>1?'m':''} ${falta} no turno ${c}`);
   }
-  for(const i of IDX)for(const m in GRUPOS){
-    const falta=precisa(keyOf(addDays(monday,i)))[m]-GRUPOS[m].reduce((a,c)=>a+cobertura(i,c),0);
-    if(falta>0)out.push(`${DAYS_FULL[i]}: falta${falta>1?'m':''} ${falta} para os ${MOVIMENTO[m].nome}`);
-  }
   for(const i of IDX){
     const v=pausasDe(staff.map(p=>(week[p.id]||[])[i]||'')).vazias;
     if(v)out.push(`${DAYS_FULL[i]}: a receção fica sem ninguém durante ${v>1?v+' pausas':'uma pausa'}`);
@@ -671,7 +663,7 @@ function alertas(){
     const r=week[p.id]||[];
     for(const i of IDX){
       const q=pedidoDoDia(p,keyOf(addDays(monday,i)));
-      if(SHIFT[r[i]]&&(q.fixo||(q.so&&!q.so.includes(r[i]))))out.push(`${p.nome}: o turno ${r[i]} de ${DAYS[i]} vai contra um pedido`);
+      if(SHIFT[r[i]]&&((q.fixo&&q.fixo!==r[i])||(q.so&&!q.so.includes(r[i]))))out.push(`${p.nome}: o turno ${r[i]} de ${DAYS[i]} vai contra um pedido`);
     }
     for(let i=0;i<6;i++){
       const a=SHIFT[r[i]],b=SHIFT[r[i+1]];
@@ -724,7 +716,7 @@ function render(){renderSemana();renderEquipa();if(vistaAtual==='mes')renderMes(
 function preencherRegras(){
   $('rM').value=rules.M;$('rT').value=rules.T;$('rN').value=rules.N;
   $('rRest').value=rules.rest;$('rDias').value=rules.dias;
-  $('prCout').value=rules.cout;$('prCin').value=rules.cin;
+
 }
 
 function tabelaTexto(){
@@ -798,20 +790,18 @@ const folgasDe=p=>p.folgas||[]; // dias da semana (0 = segunda) em que folga sem
 const dataDe=k=>{const [a,m,d]=k.split('-').map(Number);return new Date(a,m-1,d);};
 const previsto=k=>(previsoes[k.slice(0,7)]||{})[Number(k.slice(8))]||{};
 function precisa(k){
-  const x=previsto(k);
   return {
-    '1':Number(rules.M)||0,'2':Number(rules.T)||0,'3':Number(rules.N)||0,
-    out:Math.ceil((x.out||0)/(Number(rules.cout)||30)),
-    in:Math.ceil((x.in||0)/(Number(rules.cin)||30))
+    '1':Number(rules.M)||0,'2':Number(rules.T)||0,'3':Number(rules.N)||0
   };
 }
-/* tipo: um código de ausência, "so:X" (só o turno X) ou "nao:X" (nunca o turno X) */
+/* tipo: um código de ausência, "so:X" (só o turno X), "nao:X" (nunca o turno X) ou "tr:X" (trabalha no turno X, mesmo em dia de folga fixa) */
 function pedidoDoDia(p,k){
   let fixo=null,so=null;
   for(const q of pedidos){
     if(q.pessoa!==p.id||k<q.de||k>q.ate)continue;
     const [t,x]=q.tipo.split(':');
     if(!x)fixo=t;
+    else if(t==='tr')fixo=x;
     else if(t==='so')so=(so||[x]).filter(c=>c===x);
     else so=(so||turnosDe(p)).filter(c=>c!==x);
   }
@@ -819,11 +809,11 @@ function pedidoDoDia(p,k){
 }
 const nomePedido=t=>{
   const [a,x]=t.split(':');
-  return !x?`${INFO[a]?.nome||a} (${a})`:a==='so'?`Só pode fazer o turno ${x}`:`Não pode fazer o turno ${x}`;
+  return !x?`${INFO[a]?.nome||a} (${a})`:a==='tr'?`Vai trabalhar no turno ${x}`:a==='so'?`Só pode fazer o turno ${x}`:`Não pode fazer o turno ${x}`;
 };
 $('pTipo').innerHTML='<optgroup label="Não trabalha">'
   +['F','F*','FE','FD','R','BX','LC','FJ'].map(c=>`<option value="${c}">${INFO[c].nome}</option>`).join('')+'</optgroup>'
-  +[['nao','Não pode fazer o turno'],['so','Só pode fazer o turno']].map(([t,n])=>`<optgroup label="${n}">${TURNOS.map(([c])=>`<option value="${t}:${c}">${n} ${c} (${INFO[c].curto})</option>`).join('')}</optgroup>`).join('');
+  +[['tr','Vai trabalhar no turno'],['nao','Não pode fazer o turno'],['so','Só pode fazer o turno']].map(([t,n])=>`<optgroup label="${n}">${TURNOS.map(([c])=>`<option value="${t}:${c}">${n} ${c} (${INFO[c].curto})</option>`).join('')}</optgroup>`).join('');
 
 function renderPedidos(){
   const sel=$('pPessoa'),v=sel.value;
@@ -922,14 +912,14 @@ function renderMes(){
     return `<tr><th scope="row">${esc(p.nome)}</th>${l.map(c=>`<td style="${estilo(c)}" title="${INFO[c]?c+' · '+INFO[c].nome:''}">${c}</td>`).join('')}<td class="n">${l.filter(c=>SHIFT[c]).length}</td><td class="n">${l.filter(c=>c==='3').length}</td><td class="n">${l.filter((c,i)=>SHIFT[c]&&eFds(d[i])).length}</td></tr>`;
   }).join('');
   const cob=COBERTURA.map(([c])=>`<tr><th scope="row">Turno ${c}</th>${d.map(k=>{const q=precisa(k)[c],n=staff.filter(p=>celula(p.id,k)===c).length;return `<td class="${n<q?'warn':'ok'}" title="${n} de ${q}">${n}/${q}</td>`;}).join('')}<td colspan="3"></td></tr>`).join('');
-  const mov=canEdit&&d.some(k=>previsto(k).in||previsto(k).out)?[['out','Check-outs'],['in','Check-ins']].map(([x,n])=>`<tr><th scope="row">${n}</th>${d.map(k=>{const q=precisa(k)[x],n=staff.filter(p=>GRUPOS[x].includes(celula(p.id,k))).length;return `<td${n<q?' class="warn"':''} title="${n} de ${q} pessoas">${previsto(k)[x]??''}</td>`;}).join('')}<td colspan="3"></td></tr>`).join(''):'';
+  const mov=canEdit&&d.some(k=>previsto(k).in||previsto(k).out)?[['out','Check-outs'],['in','Check-ins']].map(([x,n])=>`<tr><th scope="row">${n}</th>${d.map(k=>`<td>${previsto(k)[x]??''}</td>`).join('')}<td colspan="3"></td></tr>`).join(''):'';
   $('gridMes').innerHTML=head+`<tbody>${body}</tbody><tfoot>${cob}${mov}</tfoot>`;
 }
 
 function resumo(){
   const nome=Object.fromEntries(staff.map(p=>[p.id,p.nome])),itens=[];
   const porDia={};
-  for(const f of proposta.faltas)(porDia[f.dia]=porDia[f.dia]||[]).push(f.turno==='pausa'?'ninguém na receção durante uma pausa':`${f.faltam} ${MOVIMENTO[f.turno]?'para os '+MOVIMENTO[f.turno].nome:'no turno '+f.turno}`);
+  for(const f of proposta.faltas)(porDia[f.dia]=porDia[f.dia]||[]).push(f.turno==='pausa'?'ninguém na receção durante uma pausa':`${f.faltam} no turno ${f.turno}`);
   const dias=Object.entries(porDia);
   dias.slice(0,8).forEach(([k,l])=>itens.push(`${DAYS_FULL[iSem(k)]}, dia ${Number(k.slice(8))}: falta gente (${l.join(', ')})`));
   if(dias.length>8)itens.push(`e mais ${dias.length-8} dias com falta de gente (a vermelho na tabela)`);
@@ -950,7 +940,11 @@ async function gerar(){
   try{
     const manter=$('manter').checked,hoje=keyOf(new Date()),noMes=new Set(diasMes().filter(k=>k>=hoje));
     const chaves=Object.keys(semMes).sort().flatMap(w=>IDX.map(i=>keyOf(addDays(dataDe(w),i))));
-    const dias=chaves.map((k,i)=>({noMes:noMes.has(k),semana:Math.floor(i/7),fds:eFds(k),precisa:precisa(k)}));
+    const peso=(x,k)=>{ // movimento do dia comparado com a média do mês
+      const v=diasMes().map(y=>previsto(y)[x]||0).filter(Boolean);
+      return v.length?(previsto(k)[x]||0)/(v.reduce((a,b)=>a+b,0)/v.length):0;
+    };
+    const dias=chaves.map((k,i)=>({noMes:noMes.has(k),semana:Math.floor(i/7),fds:eFds(k),precisa:precisa(k),movimento:{out:peso('out',k),in:peso('in',k)}}));
     const gente=staff.filter(p=>turnosDe(p).length);
     const pessoas=staff.map(p=>{
       const auto=gente.includes(p),fixo=[],so=[];
@@ -966,7 +960,14 @@ async function gerar(){
       }
       return {id:p.id,quota:Math.min(Number(rules.dias)||5,Math.floor((Number(p.horas)||40)/HORAS_TURNO)),pode:turnosDe(p),fixo,so};
     });
-    const res=gerarMes({dias,pessoas,turnos:SHIFT,grupos:GRUPOS,balcao:BALCAO,descanso:Number(rules.rest)*60,semente:semente++});
+    const emFalta=r=>r.faltas.reduce((a,f)=>a+f.faltam,0);
+    let res=null;
+    for(let t=0;t<4&&(!res||emFalta(res));t++){ // se faltar gente, tenta outras combinações e fica com a melhor
+      if(t)await new Promise(ok=>setTimeout(ok,20));
+      const r=gerarMes({dias,pessoas,turnos:SHIFT,grupos:GRUPOS,balcao:BALCAO,descanso:Number(rules.rest)*60,semente:semente++,limiteMs:4000});
+      if(!res||emFalta(r)<emFalta(res))res=r;
+    }
+    if(era!==chaveMes()+espacoId||!mesPronto()){gerando=false;render();return;}
     const celulas={};
     pessoas.forEach((p,a)=>{
       if(!gente.some(x=>x.id===p.id)&&!pedidos.some(q=>q.pessoa===p.id))return;
@@ -1046,7 +1047,7 @@ function lerHorario(texto){
       if(partes.length<=n)partes=partes.concat(Array(n+1-partes.length).fill(''));
       partes=partes.slice(0,n+1);
     }
-    const codigos=partes.slice(-n).map(x=>x.toUpperCase()),nome=partes.slice(0,-n).join(' ').trim();
+    const codigos=partes.slice(-n).map(x=>x.toUpperCase()==='4N'?'4R':x.toUpperCase()),nome=partes.slice(0,-n).join(' ').trim();
     if(partes.length<=n||!/\p{L}{2}/u.test(nome)||codigos.some(c=>c&&!INFO[c])||codigos.filter(Boolean).length<n/2){ignoradas.push(bruta.trim().slice(0,40));continue;}
     const p={nome,codigos};
     for(const x of extra.split(';').map(x=>x.trim()).filter(Boolean)){
@@ -1118,12 +1119,11 @@ function renderPrevisao(){
   const d=diasMes(),id=espacoId+chaveMes();
   if(prevDe!==id){ // só redesenha ao mudar de mês, para não perder o que está a ser escrito
     prevDe=id;
-    $('gridPrev').innerHTML=`<thead><tr><th scope="col">Dia</th><th scope="col">Check-outs</th><th scope="col">Check-ins</th><th scope="col">Pessoas (check-out / check-in)</th></tr></thead><tbody>${d.map((k,i)=>`<tr${eFds(k)?' class="fds"':''}><th scope="row">${Number(k.slice(8))} <small style="display:inline">${DAYS[iSem(k)]}</small></th>${['out','in'].map(x=>`<td><input type="number" min="0" inputmode="numeric" data-c="${x}" data-n="${i+1}" aria-label="${x==='out'?'Check-outs':'Check-ins'} do dia ${i+1}"></td>`).join('')}<td data-q="${k}"></td></tr>`).join('')}</tbody>`;
+    $('gridPrev').innerHTML=`<thead><tr><th scope="col">Dia</th><th scope="col">Check-outs</th><th scope="col">Check-ins</th></tr></thead><tbody>${d.map((k,i)=>`<tr${eFds(k)?' class="fds"':''}><th scope="row">${Number(k.slice(8))} <small style="display:inline">${DAYS[iSem(k)]}</small></th>${['out','in'].map(x=>`<td><input type="number" min="0" inputmode="numeric" data-c="${x}" data-n="${i+1}" aria-label="${x==='out'?'Check-outs':'Check-ins'} do dia ${i+1}"></td>`).join('')}</tr>`).join('')}</tbody>`;
   }
   $('gridPrev').querySelectorAll('input').forEach(x=>{
     if(x!==document.activeElement)x.value=(previsoes[chaveMes()]||{})[x.dataset.n]?.[x.dataset.c]??'';
   });
-  $('gridPrev').querySelectorAll('[data-q]').forEach(x=>{const q=precisa(x.dataset.q);x.textContent=(q.out||'–')+' / '+(q.in||'–');});
 }
 async function guardarPrevisao(){
   const dias={};
@@ -1146,12 +1146,6 @@ $('gridPrev').addEventListener('paste',e=>{
     if(alvo&&/^\s*\d*\s*$/.test(v))alvo.value=v.trim();
   }));
   guardarPrevisao();
-});
-for(const [el,k] of [['prCout','cout'],['prCin','cin']])$(el).addEventListener('change',async()=>{
-  const v=Math.max(1,Number($(el).value)||30);
-  if(!canEdit)return;
-  try{await setDoc(docRef('espacos/'+espacoId+'/config/regras'),{[k]:v},{merge:true});}
-  catch(err){aviso('Não foi possível guardar.');}
 });
 
 if(!iniciarFirebase()){$('login').hidden=false;}

@@ -1,5 +1,5 @@
 /* Gera o horário de um mês. Não depende da página nem do Firebase.
-   dias:    [{noMes, semana, fds, precisa:{'1':n,'2':n,'3':n,out:n,in:n}}]  por ordem, com uma semana de margem antes e depois do mês
+   dias:    [{noMes, semana, fds, precisa:{'1':n,'2':n,'3':n}, movimento:{out:x,in:x}}] (1 = dia médio do mês)  por ordem, com uma semana de margem antes e depois do mês
    pessoas: [{id, quota, pode:[códigos], fixo:[código|null], so:[[códigos]|null]}]
             fixo = já decidido (pedido, marcação à mão ou dia fora do mês; '' = fora do mês e por preencher)
             so   = turnos permitidos nesse dia, quando um pedido os altera
@@ -114,13 +114,12 @@ export function gerarMes({dias,pessoas,turnos,grupos={},balcao=[],descanso,semen
     let c=400*pausasVazias(n);
     for(const t of COBRE){
       const tem=n[t]||0,q=dias[i].precisa[t]||0;
-      if(tem<q)c+=(t==='3'?1500:1000)*(q-tem);
+      if(tem<q)c+=(t==='3'?3000:2000)*(q-tem);
       else if(tem>q)c+=(t==='3'?300:25)*(tem-q)**2;
     }
-    for(const m in grupos){
-      const q=dias[i].precisa[m]||0;if(!q)continue;
-      const tem=grupos[m].reduce((a,t)=>a+(n[t]||0),0);
-      if(tem<q)c+=900*(q-tem);
+    for(const m in grupos){ // quem sobra vai para os dias com mais movimento
+      const mov=dias[i].movimento?.[m]||0;if(!mov)continue;
+      c+=300*Math.min(mov,4)/Math.max(1,grupos[m].reduce((a,t)=>a+(n[t]||0),0));
     }
     for(const t in n)if(!COBRE.includes(t))c+=8*n[t]*n[t];
     return c;
@@ -180,10 +179,6 @@ export function gerarMes({dias,pessoas,turnos,grupos={},balcao=[],descanso,semen
   dias.forEach((d,i)=>{if(d.noMes)for(const t of COBRE){
     const tem=copia.filter(l=>l[i]===t).length,q=d.precisa[t]||0;
     if(tem<q)faltas.push({dia:i,turno:t,faltam:q-tem});
-  }
-  if(d.noMes)for(const m in grupos){
-    const tem=copia.filter(l=>grupos[m].includes(l[i])).length,q=d.precisa[m]||0;
-    if(tem<q)faltas.push({dia:i,turno:m,faltam:q-tem});
   }
   if(d.noMes){
     const n={};for(const l of copia)if(trab(l[i]))n[l[i]]=(n[l[i]]||0)+1;
